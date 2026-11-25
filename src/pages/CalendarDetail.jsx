@@ -293,6 +293,26 @@ const shortTeacherName = (value) => {
   return text;
 };
 
+// Một người có thể có 2 hồ sơ cùng tên (tài khoản giáo viên + tài khoản quản lý
+// kiêm dạy). Chỉ hiện tên thì chọn nhầm hồ sơ quản lý -> báo cáo ca đứng tên
+// quản lý, không tự duyệt được, lương tính sai tài khoản (25/11/2026).
+const TEN_VAI_HO_SO = {
+  center_manager: "Quản lý cơ sở",
+  training_manager: "Quản lý đào tạo",
+  admin: "Admin",
+  superadmin: "Super admin",
+  accountant: "Kế toán",
+  staff: "Nhân viên",
+};
+const tenGiaoVienChon = (teacher) => {
+  const ten =
+    [teacher.user?.last_name, teacher.user?.first_name].filter(Boolean).join(" ") ||
+    `Chưa đặt tên (GV #${teacher.id})`;
+  const vai = teacher.vai;
+  if (!vai || vai === "teacher") return ten;
+  return `${ten} · ${TEN_VAI_HO_SO[vai] || vai}`;
+};
+
 const pad2 = (value) => String(value).padStart(2, "0");
 
 const formatCurrency = (value) =>
@@ -772,6 +792,11 @@ function CalendarDetail() {
   const { role, user } = useAuth();
   const currentUserId = user?.id;
   const isTeacherRole = role === "teacher";
+  const laCaTaiKhoanKhac = (s) =>
+    isTeacherRole &&
+    user?.teacher_id != null &&
+    s?.teacher != null &&
+    Number(s.teacher) !== Number(user.teacher_id);
   const laQuanTriLich = VAI_QUAN_TRI.includes(role);
   const [gvNuocNgoai, setGvNuocNgoai] = useState([]);
   const canManageSessions = VAI_QUAN_TRI.includes(role);
@@ -1857,7 +1882,12 @@ function CalendarDetail() {
     // Tách sẵn để ô lịch tuần xuống dòng ở đúng chỗ. Nối thành một chuỗi
     // rồi để trình duyệt tự ngắt thì ra "Nguyễ / n Việt".
     classLabel: s.classroom_name || "Lớp",
-    ownerLabel: shortTeacherName(s.teacher_name),
+    // Giáo viên thấy mọi ca của lớp mình phụ trách, kể cả ca gán cho tài khoản
+    // khác (dạy hộ, hoặc hồ sơ quản lý cùng tên) — ghi rõ để không hiểu nhầm
+    // "ca hiện trên lịch của mình là ca gán cho mình".
+    ownerLabel: laCaTaiKhoanKhac(s)
+      ? `TK khác: ${shortTeacherName(s.teacher_name)}`
+      : shortTeacherName(s.teacher_name),
     time: formatTimeRange(s.start_at, s.end_at),
     subtitle: s.lesson_topic ? `Nội dung dạy: ${truncateText(s.lesson_topic, 60)}` : "",
     color: performanceLegend[mapSessionStatusToBoardStatus(s.status)]?.color || "#94a3b8",
@@ -4134,6 +4164,12 @@ function CalendarDetail() {
                         detailSession.raw.teacher_name || "--"
                       }`}
                     </h2>
+                    {laCaTaiKhoanKhac(detailSession.raw) ? (
+                      <p className={styles.errorNotice}>
+                        Ca này gán cho một tài khoản khác (không phải tài khoản bạn đang dùng).
+                        Báo cáo ca và lương ca sẽ đứng tên tài khoản đó.
+                      </p>
+                    ) : null}
                     <p>
                       {formatShortDate(
                         detailSession.raw.session_date || detailSession.raw.start_at,
@@ -4468,9 +4504,7 @@ function CalendarDetail() {
                     <option value="">Tất cả giáo viên</option>
                     {teachers.map((teacher) => (
                       <option key={teacher.id} value={teacher.id}>
-                        {[teacher.user?.last_name, teacher.user?.first_name]
-                          .filter(Boolean)
-                          .join(" ") || `Chưa đặt tên (GV #${teacher.id})`}
+                        {tenGiaoVienChon(teacher)}
                       </option>
                     ))}
                   </select>
@@ -4825,9 +4859,7 @@ function CalendarDetail() {
                       <option value="">Chọn giáo viên</option>
                       {teachers.map((teacher) => (
                         <option key={teacher.id} value={teacher.id}>
-                          {[teacher.user?.last_name, teacher.user?.first_name]
-                            .filter(Boolean)
-                            .join(" ") || `Chưa đặt tên (GV #${teacher.id})`}
+                          {tenGiaoVienChon(teacher)}
                         </option>
                       ))}
                     </select>
