@@ -11,6 +11,7 @@ import { taiBangDiemLop,
   reportCardTemplate,
 } from "../services/calendarService";
 import { useAuth } from "../auth/AuthProvider";
+import NhapChuyenCanThang from "../components/reports/NhapChuyenCanThang";
 import {
   Badge,
   Button,
@@ -120,6 +121,7 @@ export default function StudentLearningReport() {
   const [lopId, setLopId] = useState("");
   // Nhập bảng điểm ngay tại màn này thay vì đẩy sang màn cũ khác hẳn thiết kế.
   const [moNhap, setMoNhap] = useState(false);
+  const [moChuyenCan, setMoChuyenCan] = useState(false);
   const [fileNhap, setFileNhap] = useState(null);
   const [dangNhap, setDangNhap] = useState(false);
   const [loiNhap, setLoiNhap] = useState("");
@@ -865,6 +867,17 @@ export default function StudentLearningReport() {
           <Button variant="ghost" onClick={() => { setMoNhap(true); setLoiNhap(""); setKetQuaNhap(null); }}>
             Nhập bảng điểm
           </Button>
+          {/* Chuyên cần tháng cũ (27/11/2026): mở theo tháng ở Cài đặt. */}
+          {laNguoiNhap || laNguoiDuyet ? (
+            <Button
+              variant="ghost"
+              disabled={!lopId}
+              title={lopId ? "" : "Chọn một lớp ở bộ lọc để nhập chuyên cần"}
+              onClick={() => setMoChuyenCan(true)}
+            >
+              Nhập chuyên cần
+            </Button>
+          ) : null}
           {/* Bảng điểm cả lớp (Excel) — cần chọn một lớp ở bộ lọc. */}
           <Button
             variant="ghost"
@@ -896,6 +909,16 @@ export default function StudentLearningReport() {
       />
 
       {boLoc}
+      {moChuyenCan && lopId ? (
+        <NhapChuyenCanThang
+          lopId={lopId}
+          tenLop={(() => { const l = lops.find((x) => String(x.id) === String(lopId)); return l?.class_code || l?.name || ""; })()}
+          thang={thang}
+          nam={nam}
+          onClose={() => setMoChuyenCan(false)}
+          onXong={() => setTaiLai((n) => n + 1)}
+        />
+      ) : null}
 
       {loi ? (
         <div className="alert red" role="alert" style={{ marginBottom: 14 }}>

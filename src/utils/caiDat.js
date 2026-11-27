@@ -36,6 +36,7 @@ export const MAC_DINH = {
   q_phu_trach_don_nghi: ["admin", "training_manager"],
   q_phu_trach_de_xuat: ["admin", "center_manager"],
   q_cham_thi_dua: ["admin", "center_manager", "training_manager"],
+  mo_nhap_chuyen_can_thang: [],
 };
 
 let trangThai = { gia_tri: { ...MAC_DINH }, da_nap: false };
