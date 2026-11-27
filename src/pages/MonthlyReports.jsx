@@ -1203,7 +1203,7 @@ function MonthlyReports() {
                 session={resolveManualSession(report)}
                 role={role}
                 userId={user?.id}
-                teacherId={user?.teacher_id ?? null}
+                teacherId={user?.teacher_ids_cung_nguoi?.length ? user.teacher_ids_cung_nguoi : user?.teacher_id ?? null}
                 dangDuyet={manualReviewLoadingId === report.id}
                 laQuanLy={isReportManager}
                 laCuaToi={Boolean(user?.teacher_id) && Number(report.teacher) === Number(user.teacher_id)}

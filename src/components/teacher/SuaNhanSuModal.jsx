@@ -15,6 +15,13 @@ const VAI = [["teacher", "Giáo viên / TTS / Trợ giảng"], ["designer", "Des
   ["center_manager", "Quản lý cơ sở"], ["training_manager", "Quản lý đào tạo"]];
 const LOAI = [["full_time", "Full-time"], ["part_time", "Part-time"], ["freelance", "Cộng tác viên"], ["director", "Giám đốc"]];
 
+const TEN_VAI = Object.fromEntries([...VAI, ["admin", "Admin"], ["superadmin", "Super admin"]]);
+const tenHoSo = (t) => {
+  const ten = [t.user?.last_name, t.user?.first_name].filter(Boolean).join(" ") || `GV #${t.id}`;
+  const vai = TEN_VAI[t.vai] || t.vai || "";
+  return [ten, vai, t.user?.email].filter(Boolean).join(" · ");
+};
+
 const tuGv = (g) => ({
   ma: g?.teacher_code || "",
   ho: g?.user?.last_name || "",
@@ -34,6 +41,7 @@ const tuGv = (g) => ({
   ngay_vao: g?.join_date || "",
   ngay_nghi: g?.termination_date || "",
   vai: g?.vai || "",
+  cung_nguoi_voi: g?.cung_nguoi_voi ? String(g.cung_nguoi_voi) : "",
   mat_khau_moi: "",
 });
 
@@ -41,8 +49,22 @@ export default function SuaNhanSuModal({ giaoVien, onClose, onXong }) {
   const [f, setF] = useState(tuGv(giaoVien));
   const [loi, setLoi] = useState({});
   const [dang, setDang] = useState(false);
+  const [dsHoSo, setDsHoSo] = useState([]);
 
   useEffect(() => { setF(tuGv(giaoVien)); setLoi({}); }, [giaoVien]);
+  // Danh sách hồ sơ để gắn "tài khoản khác của cùng người" (25/11/2026).
+  useEffect(() => {
+    if (!giaoVien) return undefined;
+    let huy = false;
+    apiClient.get("/teachers/teachers/", { params: { page_size: 500 } })
+      .then(({ data }) => {
+        if (huy) return;
+        const ds = Array.isArray(data) ? data : data?.results || [];
+        setDsHoSo(ds.filter((t) => t.id !== giaoVien.id));
+      })
+      .catch(() => { if (!huy) setDsHoSo([]); });
+    return () => { huy = true; };
+  }, [giaoVien]);
   if (!giaoVien) return null;
 
   const doi = (k) => (e) => setF((p) => ({ ...p, [k]: e.target.value }));
@@ -105,6 +127,19 @@ export default function SuaNhanSuModal({ giaoVien, onClose, onXong }) {
         {o("nguoi_khan_cap", "Người liên hệ khẩn cấp", { max: 120 })}
         {f.vai && !VAI.some(([v]) => v === f.vai) ? null : chon("vai", "Vai trò trong hệ thống", [["", "—"], ...VAI])}
         {chon("trang_thai", "Trạng thái làm việc", TRANG_THAI)}
+        <div style={{ gridColumn: "1 / -1" }}>
+          {chon("cung_nguoi_voi", "Tài khoản khác của cùng người này", [
+            ["", "— Không có —"],
+            ...dsHoSo
+              .slice()
+              .sort((a, b) => tenHoSo(a).localeCompare(tenHoSo(b), "vi"))
+              .map((t) => [String(t.id), tenHoSo(t)]),
+          ])}
+          <div style={{ fontSize: 13, color: "var(--muted, #5B616B)", marginTop: 4 }}>
+            Một người có 2 tài khoản (vd. giáo viên + quản lý) thì gắn ở đây: tài khoản này sẽ không
+            duyệt được báo cáo ca dạy của tài khoản kia (và ngược lại).
+          </div>
+        </div>
         {chon("loai", "Loại hợp đồng", LOAI)}
         {o("ngay_vao", "Ngày vào làm", { type: "date" })}
         {o("ngay_nghi", "Ngày nghỉ việc", { type: "date" })}

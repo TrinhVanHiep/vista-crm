@@ -56,7 +56,11 @@ export const quyenKy = (bc, role, userId, teacherId = null) => {
   const cap = capDangCho(bc);
   if (!cap) return { cap: null, duoc: false, lyDo: "" };
   // Quản lý kiêm đứng lớp không duyệt báo cáo ca của chính mình (backend chặn).
-  if (teacherId != null && Number(bc.teacher) === Number(teacherId)) {
+  // teacherId: một id hoặc danh sách hồ sơ của mọi tài khoản cùng người (25/11/2026).
+  const hoSoCuaToi = (Array.isArray(teacherId) ? teacherId : [teacherId])
+    .filter((x) => x != null)
+    .map(Number);
+  if (hoSoCuaToi.includes(Number(bc.teacher))) {
     return { cap, duoc: false, lyDo: "Báo cáo của chính bạn — người khác sẽ duyệt." };
   }
   const dsVai = cap === 1 ? VAI_DUYET_CAP_1 : VAI_DUYET_CAP_2;
