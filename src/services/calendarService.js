@@ -462,6 +462,12 @@ export async function bulkSubmitMonthlyScorecards(ids) {
   return data;
 }
 
+/** Giáo viên rút phiếu đang Chờ duyệt về Nháp để sửa (01/12/2026). */
+export async function bulkRecallMonthlyScorecards(ids) {
+  const { data } = await apiClient.post("/monthly-scorecards/bulk-recall/", { ids });
+  return data;
+}
+
 /** Duyệt/trả lại nhiều bảng điểm một lượt. payload: { decision, note }. */
 export async function bulkReviewMonthlyScorecards(ids, payload) {
   const { data } = await apiClient.post("/monthly-scorecards/bulk-review/", { ids, ...payload });

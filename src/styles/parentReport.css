@@ -412,6 +412,10 @@
      khi vì lý do nào đó chưa tính được. */
   .pr2-sheet { zoom:var(--ty-le-in, 0.708); box-shadow:none; }
   .pr2-root, .pr2-root * { -webkit-print-color-adjust:exact !important; print-color-adjust:exact !important; }
+  /* In phiếu cả lớp (01/12/2026): mỗi tờ một trang A4, tờ cuối không ngắt để
+     khỏi sinh trang trắng. */
+  .pr2-ca-lop .pr2-sheet { break-after:page; page-break-after:always; margin:0 !important; }
+  .pr2-ca-lop .pr2-sheet:last-child { break-after:auto; page-break-after:auto; }
 }
 
 /* ---------- Thanh công cụ ----------
@@ -543,3 +547,6 @@
 /* Không có điều kiện lên cấp thì bỏ ô thứ tư, ba ô còn lại chia đều bề ngang
    thay vì dồn về trái để hở một mảng trống. */
 .pr2-level--ba-o { grid-template-columns: repeat(3, 1fr); }
+
+/* Trang in phiếu cả lớp: các tờ xếp dọc, cách nhau cho dễ xem trên màn hình. */
+.pr2-ca-lop { gap: 28px; }

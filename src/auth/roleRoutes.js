@@ -9,6 +9,7 @@ const ROUTE_ORDER = [
   { path: '/cham-thi-dua', allowedRoles: ROUTE_PERMISSIONS.kpiAdmin },
   { path: '/bao-cao-hoc-tap', allowedRoles: ROUTE_PERMISSIONS.studentLearningReport },
   { path: '/phieu-bao-cao/:scorecardId', allowedRoles: ROUTE_PERMISSIONS.parentReport },
+  { path: '/phieu-bao-cao-lop', allowedRoles: ROUTE_PERMISSIONS.parentReport },
   { path: '/quan-ly-lop', allowedRoles: ROUTE_PERMISSIONS.classManager },
   { path: '/bao-cao-ngay', allowedRoles: ROUTE_PERMISSIONS.dailyReport },
   { path: '/monthly-reports', allowedRoles: ROUTE_PERMISSIONS.monthlyReports },

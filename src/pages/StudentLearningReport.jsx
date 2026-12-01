@@ -4,6 +4,7 @@ import { useNavigate } from "react-router-dom";
 import { taiBangDiemLop,
   bulkDeleteScorecardPeriod,
   bulkReviewMonthlyScorecards,
+  bulkRecallMonthlyScorecards,
   bulkSubmitMonthlyScorecards,
   importReportCards,
   listClassroomsAll,
@@ -93,6 +94,9 @@ function MucThayDoi({ delta, chuThich = "mới" }) {
 function tiLeChuyenCan(item) {
   const tong = Number(item.attendance_total);
   const comat = Number(item.attendance_present);
+  // Ô Có mặt trống: Number(null) = 0 nên trước đây hiện "null/8 (0.0%)" như thể
+  // em vắng cả tháng. Trống là THIẾU SỐ, không phải 0.
+  if (item.attendance_present == null || item.attendance_present === "") return null;
   if (!Number.isFinite(tong) || tong <= 0 || !Number.isFinite(comat)) return null;
   return (comat / tong) * 100;
 }
@@ -256,6 +260,10 @@ export default function StudentLearningReport() {
   // backend, nhưng màn phiếu đã ẩn ô nhập với phiếu đã duyệt, nên nút "Sửa" chỉ
   // dẫn tới một trang không sửa được gì.
   const suaDuoc = (r) => laNguoiNhap && SUA_NOP_DUOC.includes(r.status);
+  // Rút lại (01/12/2026): giáo viên gửi duyệt xong mới thấy sai thì tự lấy phiếu
+  // về Nháp để sửa, không phải chờ quản lý bấm Trả lại. Chỉ phiếu CHỜ DUYỆT —
+  // duyệt rồi thì vẫn khoá. Quản trị đã có nút Trả lại nên không hiện thêm.
+  const rutDuoc = (r) => role === "teacher" && r.status === "submitted";
 
   const idDangChon = useMemo(
     () => danhSachHienThi.filter((r) => dangChon.has(r.id)).map((r) => r.id),
@@ -267,6 +275,10 @@ export default function StudentLearningReport() {
   const idNopDuoc = useMemo(
     () => danhSachHienThi.filter((r) => dangChon.has(r.id) && nopDuoc(r)).map((r) => r.id),
     [danhSachHienThi, dangChon, laNguoiNhap],
+  );
+  const idRutDuoc = useMemo(
+    () => danhSachHienThi.filter((r) => dangChon.has(r.id) && rutDuoc(r)).map((r) => r.id),
+    [danhSachHienThi, dangChon, role],
   );
   const idDuyetDuoc = useMemo(
     () => danhSachHienThi.filter((r) => dangChon.has(r.id) && duyetDuoc(r)).map((r) => r.id),
@@ -323,6 +335,12 @@ export default function StudentLearningReport() {
     chayViec(async () => {
       const kq = await bulkSubmitMonthlyScorecards(ids);
       setThongBao(ketQuaThanhChu(kq, kq.submitted_count, "gửi duyệt"));
+    });
+
+  const rutLai = (ids) =>
+    chayViec(async () => {
+      const kq = await bulkRecallMonthlyScorecards(ids);
+      setThongBao(ketQuaThanhChu(kq, kq.recalled_count, "rút về nháp"));
     });
 
   /** Bước 1: chỉ ĐẾM, chưa xoá — để người dùng thấy rõ sắp mất những gì. */
@@ -564,6 +582,13 @@ export default function StudentLearningReport() {
       align: "center",
       render: (r) => {
         const t = tiLeChuyenCan(r);
+        if (t == null && Number(r.attendance_total) > 0) {
+          return (
+            <span className="slr-warn" title="Phiếu có Tổng buổi nhưng thiếu số buổi Có mặt">
+              ?/{r.attendance_total} · thiếu số có mặt
+            </span>
+          );
+        }
         if (t == null) return "--";
         return `${r.attendance_present}/${r.attendance_total} (${so1(t)}%)`;
       },
@@ -638,6 +663,17 @@ export default function StudentLearningReport() {
                   onClick={() => guiDuyet([r.id])}
                 >
                   Gửi duyệt
+                </Button>
+              ) : null}
+              {rutDuoc(r) ? (
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  disabled={dangXuLy}
+                  title="Lấy phiếu về Nháp để sửa, sửa xong gửi duyệt lại"
+                  onClick={() => rutLai([r.id])}
+                >
+                  Rút lại
                 </Button>
               ) : null}
               {duyetDuoc(r) ? (
@@ -888,6 +924,21 @@ export default function StudentLearningReport() {
           >
             ⬇ Tải bảng điểm cả lớp
           </Button>
+          {/* Bản chi tiết (phiếu phụ huynh) cả lớp, mỗi em một trang → lưu PDF. */}
+          <Button
+            variant="ghost"
+            disabled={!lopId}
+            title={lopId ? "" : "Chọn một lớp ở bộ lọc để in phiếu cả lớp"}
+            onClick={() => {
+              const l = lops.find((x) => String(x.id) === String(lopId));
+              const q = new URLSearchParams({
+                classroom: lopId, month: thang, year: nam, ten: l?.class_code || l?.name || "",
+              });
+              navigate(`/phieu-bao-cao-lop?${q}`);
+            }}
+          >
+            🖨️ In phiếu cả lớp (PDF)
+          </Button>
           {/* Nhập file là phép GỘP một chiều — nhập lại KHÔNG hoàn tác được lượt
               nhập sai tháng, vì ô để trống giữ nguyên số cũ. Đây là lối thoát. */}
           {laQuanTri ? (
@@ -1011,6 +1062,16 @@ export default function StudentLearningReport() {
                   onClick={() => guiDuyet(idNopDuoc)}
                 >
                   Gửi duyệt {idNopDuoc.length} bảng
+                </Button>
+              ) : null}
+              {idRutDuoc.length ? (
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  loading={dangXuLy}
+                  onClick={() => rutLai(idRutDuoc)}
+                >
+                  Rút lại {idRutDuoc.length} bảng để sửa
                 </Button>
               ) : null}
               {idDuyetDuoc.length ? (

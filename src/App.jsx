@@ -9,6 +9,7 @@ import HoSoNhanSu from './pages/HoSoNhanSu.jsx';
 import CalendarDetail from './pages/CalendarDetail.jsx';
 import MonthlyScorecards from './pages/MonthlyScorecards.jsx';
 import ParentReport from './pages/ParentReport.jsx';
+import InPhieuCaLop from './pages/InPhieuCaLop.jsx';
 import ClassManager from './pages/ClassManager.jsx';
 import MonthlyReports from './pages/MonthlyReports.jsx';
 import DailyReport from './pages/DailyReport.jsx';
@@ -216,6 +217,14 @@ function App() {
             element={
               <RoleGuard allowedRoles={ROUTE_PERMISSIONS.parentReport}>
                 <ParentReport />
+              </RoleGuard>
+            }
+          />
+          <Route
+            path="phieu-bao-cao-lop"
+            element={
+              <RoleGuard allowedRoles={ROUTE_PERMISSIONS.parentReport}>
+                <InPhieuCaLop />
               </RoleGuard>
             }
           />

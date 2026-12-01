@@ -319,53 +319,10 @@ const componentsOf = (card, schema) => {
 };
 
 /* ========================================================================== */
-
-export default function ParentReport() {
-  const { scorecardId } = useParams();
-  const { role } = useAuth();
-  // Quản lý cơ sở/đào tạo XEM phiếu để duyệt, không nhập điểm — backend cũng
-  // chặn (_assert_can_write), ẩn nút để không mời bấm vào việc chắc chắn 403.
-  const duocNhapPhieu = ["superadmin", "admin", "teacher"].includes(role);
-  // Backend chỉ cho ghi khi phiếu ở draft/revision_required/rejected
-  // (_assert_can_write). Hiện nút ở trạng thái khác thì người dùng gõ xong bấm
-  // Lưu mới nhận 403 và mất trắng những gì vừa nhập.
-  const TRANG_THAI_SUA_DUOC = ["draft", "revision_required", "rejected"];
-  const navigate = useNavigate();
-  const [card, setCard] = useState(null);
-  const [moForm, setMoForm] = useState(false);
-  const [schema, setSchema] = useState(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
-  const [copied, setCopied] = useState("");
-
-  useEffect(() => {
-    let active = true;
-    setLoading(true);
-    setError("");
-    Promise.all([
-      getMonthlyScorecard(scorecardId),
-      getMonthlyScorecardSchema().catch(() => null),
-    ])
-      .then(([cardData, schemaData]) => {
-        if (!active) return;
-        setCard(cardData);
-        setSchema(schemaData);
-      })
-      .catch(() => {
-        if (active) setError("Không tải được phiếu báo cáo. Vui lòng thử lại.");
-      })
-      .finally(() => {
-        if (active) setLoading(false);
-      });
-    return () => {
-      active = false;
-    };
-  }, [scorecardId]);
-
-  const att = useMemo(() => attendanceOf(card), [card]);
-
-  /* Gộp report_detail với các trường cũ thành một mô hình xem duy nhất. */
-  const v = useMemo(() => {
+/** Dựng view-model của MỘT phiếu từ dữ liệu API. Tách ra (01/12/2026) để trang
+ *  in phiếu cả lớp dùng chung đúng một cách dựng với trang phiếu từng em. */
+export function dungPhieu(card, schema) {
+  const att = attendanceOf(card);
     if (!card) return null;
     const rd = card.report_detail && typeof card.report_detail === "object" ? card.report_detail : {};
 
@@ -556,7 +513,52 @@ export default function ParentReport() {
 
       gradeLabel: card.grade_label || "",
     };
-  }, [card, schema, att]);
+}
+
+
+export default function ParentReport() {
+  const { scorecardId } = useParams();
+  const { role } = useAuth();
+  // Quản lý cơ sở/đào tạo XEM phiếu để duyệt, không nhập điểm — backend cũng
+  // chặn (_assert_can_write), ẩn nút để không mời bấm vào việc chắc chắn 403.
+  const duocNhapPhieu = ["superadmin", "admin", "teacher"].includes(role);
+  // Backend chỉ cho ghi khi phiếu ở draft/revision_required/rejected
+  // (_assert_can_write). Hiện nút ở trạng thái khác thì người dùng gõ xong bấm
+  // Lưu mới nhận 403 và mất trắng những gì vừa nhập.
+  const TRANG_THAI_SUA_DUOC = ["draft", "revision_required", "rejected"];
+  const navigate = useNavigate();
+  const [card, setCard] = useState(null);
+  const [moForm, setMoForm] = useState(false);
+  const [schema, setSchema] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [copied, setCopied] = useState("");
+
+  useEffect(() => {
+    let active = true;
+    setLoading(true);
+    setError("");
+    Promise.all([
+      getMonthlyScorecard(scorecardId),
+      getMonthlyScorecardSchema().catch(() => null),
+    ])
+      .then(([cardData, schemaData]) => {
+        if (!active) return;
+        setCard(cardData);
+        setSchema(schemaData);
+      })
+      .catch(() => {
+        if (active) setError("Không tải được phiếu báo cáo. Vui lòng thử lại.");
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [scorecardId]);
+
+  const v = useMemo(() => dungPhieu(card, schema), [card, schema]);
 
   /* Bản chữ để dán vào Zalo — bám theo nội dung mới của phiếu. */
   const plainText = useMemo(() => {
