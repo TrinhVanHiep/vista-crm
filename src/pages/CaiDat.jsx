@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import apiClient from "../services/apiClient";
-import { Badge, Button, Card, Page, PageHeader } from "../ui";
+import { Badge, Button, Card, Modal, Page, PageHeader } from "../ui";
 import { napCaiDat } from "../utils/caiDat";
 
 /**
@@ -257,6 +257,10 @@ export default function CaiDat() {
   const [loi, setLoi] = useState("");
   const [bao, setBao] = useState("");
   const [dangLuu, setDangLuu] = useState(false);
+  // Hỏi lại bằng hộp trong trang (03/12/2026): window.confirm bị trình duyệt nhúng (mở link
+  // từ Zalo…) hoặc trình duyệt đã chặn hộp thoại trả về "Huỷ" ngay mà không hiện gì -> bấm
+  // Lưu không có tác dụng, không báo lỗi.
+  const [hoiLuu, setHoiLuu] = useState(false);
 
   const tai = () => apiClient.get("/cai-dat/")
     .then(({ data }) => { setDu(data); setNhap({}); })
@@ -271,12 +275,12 @@ export default function CaiDat() {
   const onDoi = (khoa, v) => { setBao(""); setLoi(""); setNhap((n) => ({ ...n, [khoa]: v })); };
 
   const luu = async () => {
+    setHoiLuu(false);
     const goi = {};
     doi.forEach((k) => {
       const d = theoKhoa[k];
       goi[k] = bang(nhap[k], d.mac_dinh) && d.kieu !== "vai" ? null : nhap[k];
     });
-    if (!window.confirm(`Lưu ${doi.length} thay đổi?\n\n${doi.map((k) => `• ${theoKhoa[k].ten}: ${hienGiaTri(theoKhoa[k], theoKhoa[k].gia_tri, tenVai)} → ${hienGiaTri(theoKhoa[k], nhap[k], tenVai)}`).join("\n")}\n\nÁp dụng ngay cho mọi người (chỉ từ lúc lưu trở đi, không tính lại quá khứ).`)) return;
     setDangLuu(true);
     setLoi("");
     try {
@@ -341,13 +345,38 @@ export default function CaiDat() {
           {doi.length ? <b>{doi.length} thay đổi chưa lưu</b> : null}
           {doi.length ? (
             <>
-              <Button variant="primary" disabled={dangLuu} onClick={luu}>{dangLuu ? "Đang lưu…" : "Lưu thay đổi"}</Button>
+              <Button variant="primary" disabled={dangLuu} onClick={() => setHoiLuu(true)}>{dangLuu ? "Đang lưu…" : "Lưu thay đổi"}</Button>
               <Button variant="ghost" disabled={dangLuu} onClick={() => { setNhap({}); setLoi(""); }}>Huỷ</Button>
             </>
           ) : null}
           {loi ? <span style={{ color: "#B91C1C" }}>{loi}</span> : null}
           {bao ? <span style={{ color: "#178A4C" }}>{bao}</span> : null}
         </div>
+      ) : null}
+      {hoiLuu ? (
+        <Modal
+          open
+          onClose={() => setHoiLuu(false)}
+          title={`Lưu ${doi.length} thay đổi?`}
+          footer={(
+            <>
+              <Button onClick={() => setHoiLuu(false)}>Huỷ</Button>
+              <Button variant="primary" onClick={luu}>Lưu</Button>
+            </>
+          )}
+        >
+          <ul style={{ margin: "0 0 10px 18px", padding: 0 }}>
+            {doi.map((k) => (
+              <li key={k}>
+                <b>{theoKhoa[k].ten}</b>: {hienGiaTri(theoKhoa[k], theoKhoa[k].gia_tri, tenVai)} →{" "}
+                <b>{hienGiaTri(theoKhoa[k], nhap[k], tenVai)}</b>
+              </li>
+            ))}
+          </ul>
+          <p style={{ margin: 0, color: "#5B616B", fontSize: 13.5 }}>
+            Áp dụng ngay cho mọi người (chỉ từ lúc lưu trở đi, không tính lại quá khứ).
+          </p>
+        </Modal>
       ) : null}
     </Page>
   );
