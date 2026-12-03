@@ -73,7 +73,7 @@ export default function MinhChungLich({ lich, onDoi }) {
               <span style={{ fontSize: 12.5, color: "#C0392B" }}>{lich.ly_do_ke_hoach}{lich.ke_hoach_boi_ten ? ` — ${lich.ke_hoach_boi_ten}` : ""}</span>
             ) : null}
           </div>
-          {laQuanLy && lich.ke_hoach === "cho_duyet" && (lich.assigned_to?.id ?? lich.created_by?.id) !== user?.id ? (
+          {laQuanLy && lich.ke_hoach === "cho_duyet" ? (
             <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
               <button type="button" className="btn primary sm" disabled={dang}
                       onClick={() => goi(async () => { await duyetKeHoach([lich.id], "duyet"); onDoi(await getSchedule(lich.id)); })}>✓ Duyệt kế hoạch</button>

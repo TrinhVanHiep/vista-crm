@@ -316,7 +316,7 @@ export default function CaiDat() {
           <Card title="Quyền theo vai">
             <p style={{ marginTop: 0, color: "#5B616B", fontSize: 13.5 }}>
               Tích vai nào thì vai đó có quyền / phụ trách việc đó. Mục “Giao việc”: vai được tích nhận thông báo, popup
-              nhắc và chịu điểm thi đua quản lý của loại việc đó. Luật “không ai tự duyệt việc của mình” luôn áp dụng.
+              nhắc và chịu điểm thi đua quản lý của loại việc đó. Vai quản lý (Super Admin, Admin, Quản lý cơ sở, Quản lý đào tạo) duyệt được cả việc / đơn của chính mình.
             </p>
             <BangQuyen ds={ds} vai={du.vai || []} nhap={nhap} duocSua={duocSua} onDoi={onDoi} />
           </Card>

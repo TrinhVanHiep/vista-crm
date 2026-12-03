@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { useAuth } from "../../auth/AuthProvider";
+import { VAI_QUAN_TRI } from "../../auth/permissions";
 import {
   LOAI_KHOAN_THU, duyetGiamTru, lapPhaiThuHangLoat, layCongNo, layGiamTru,
   loiApi, tenLoaiKhoanThu, rutGonM, soDayDu, taoGiamTru, tongHopCongNo,
@@ -260,7 +261,7 @@ export default function HocPhiCongNo({ thang, nam, onNotice, laQuanTri, coTheGhi
         <Card style={{ marginTop: 14, paddingBottom: 18 }}>
           <CardHead
             title="Giảm trừ chờ duyệt"
-            sub="Người lập không tự duyệt được khoản của mình."
+            sub="Quản lý duyệt được cả khoản do mình lập."
             action={`${choDuyet.length} phiếu`}
           />
           <div style={{
@@ -280,7 +281,7 @@ export default function HocPhiCongNo({ thang, nam, onNotice, laQuanTri, coTheGhi
                   Người lập: {dc.created_by_name || "—"}
                 </div>
                 {/* 11/11/2026: người được cấp quyền ghi tài chính (QLCS) duyệt được, trừ phiếu mình lập. */}
-                {laQuanTri || (user?.quyen_ghi_tai_chinh && dc.created_by !== user?.id) ? (
+                {laQuanTri || (user?.quyen_ghi_tai_chinh && (VAI_QUAN_TRI.includes(user?.role) || dc.created_by !== user?.id)) ? (
                   <div style={{ marginTop: 10 }}>
                     <Button style={{ padding: "7px 14px", fontSize: 12.5 }} onClick={() => duyet(dc)}>
                       Duyệt

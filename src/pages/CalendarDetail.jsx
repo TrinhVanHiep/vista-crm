@@ -790,7 +790,6 @@ function CalendarDetail() {
   const initialWeek = readWeekParam(searchParams, currentWeek);
 
   const { role, user } = useAuth();
-  const currentUserId = user?.id;
   const isTeacherRole = role === "teacher";
   const laCaTaiKhoanKhac = (s) =>
     isTeacherRole &&
@@ -5353,9 +5352,8 @@ function CalendarDetail() {
                           <p style={{ margin: 0, fontSize: 13, color: "#43301f" }}>{item.reason}</p>
                         )}
                         <div style={{ display: "flex", justifyContent: "flex-end", gap: 8, marginTop: 2 }}>
-                          {canAct &&
-                          (isAdminRole ||
-                            String(item.submitted_by?.id ?? item.submitted_by) !== String(currentUserId)) ? (
+                          {/* 03/12/2026: người duyệt được duyệt cả đơn do chính mình tạo. */}
+                          {canAct ? (
                             <>
                               <button
                                 type="button"
@@ -5376,11 +5374,7 @@ function CalendarDetail() {
                             </>
                           ) : (
                             <span className={styles.note} style={{ margin: 0 }}>
-                              {canAct &&
-                              String(item.submitted_by?.id ?? item.submitted_by) ===
-                                String(currentUserId)
-                                ? "Không thể tự duyệt đơn của chính mình."
-                                : "Bạn không có quyền duyệt loại đơn này."}
+                              Bạn không có quyền duyệt loại đơn này.
                             </span>
                           )}
                         </div>

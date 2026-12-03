@@ -10,6 +10,8 @@
  * (admin tổng) thì ký được cả hai trên cùng một báo cáo (12/10/2026).
  */
 
+import { VAI_QUAN_TRI } from "../auth/permissions";
+
 export const VAI_DUYET_CAP_1 = ["superadmin", "admin", "center_manager"];
 export const VAI_DUYET_CAP_2 = ["superadmin", "admin", "training_manager"];
 export const TEN_CAP = { 1: "Quản lý cơ sở", 2: "Quản lý đào tạo" };
@@ -60,7 +62,8 @@ export const quyenKy = (bc, role, userId, teacherId = null) => {
   const hoSoCuaToi = (Array.isArray(teacherId) ? teacherId : [teacherId])
     .filter((x) => x != null)
     .map(Number);
-  if (hoSoCuaToi.includes(Number(bc.teacher))) {
+  // 03/12/2026 chủ TT: vai quản lý duyệt được cả báo cáo ca của chính mình.
+  if (!VAI_QUAN_TRI.includes(role) && hoSoCuaToi.includes(Number(bc.teacher))) {
     return { cap, duoc: false, lyDo: "Báo cáo của chính bạn — người khác sẽ duyệt." };
   }
   const dsVai = cap === 1 ? VAI_DUYET_CAP_1 : VAI_DUYET_CAP_2;
