@@ -1166,12 +1166,31 @@ export default function StudentLearningReport() {
               {ketQuaNhap.skipped_count ? (
                 <div style={{ marginTop: 6 }}>
                   Giữ nguyên <strong>{ketQuaNhap.skipped_count}</strong> phiếu đã gửi duyệt
-                  hoặc đã duyệt — muốn sửa thì nhờ quản lý bấm “Trả lại” trước:
+                  hoặc đã duyệt (file không ghi đè các phiếu này):
                   <ul style={{ margin: "6px 0 0 18px", fontSize: 12.5 }}>
                     {(ketQuaNhap.skipped || []).slice(0, 12).map((e, i) => (
                       <li key={i}>{typeof e === "string" ? e : e.message}</li>
                     ))}
                   </ul>
+                  {/* 03/12/2026: GV lớp 701 nhập lại file mãi không vào chuyên cần T8 vì
+                      16 phiếu đã duyệt. Chỉ đường đúng theo việc cần sửa. */}
+                  <div style={{ marginTop: 8, padding: "8px 10px", borderRadius: 8, background: "#FEF3C7", color: "#92400E" }}>
+                    <strong>Cần sửa chuyên cần</strong> (Tổng buổi / Có mặt / Đi muộn)? Bấm nút{" "}
+                    <strong>“Nhập chuyên cần”</strong> — sửa được cả phiếu đã duyệt, điểm và trạng thái
+                    duyệt giữ nguyên, không phải gửi duyệt lại.
+                    {laNguoiNhap && lopId ? (
+                      <>
+                        {" "}
+                        <Button size="sm" onClick={() => { setMoNhap(false); setMoChuyenCan(true); }}>
+                          Mở Nhập chuyên cần
+                        </Button>
+                      </>
+                    ) : null}
+                    <div style={{ marginTop: 4 }}>
+                      Cần sửa điểm: phiếu Chờ duyệt thì bấm “Rút lại” rồi nhập lại file; phiếu Đã duyệt thì
+                      nhờ quản lý bấm “Trả lại”.
+                    </div>
+                  </div>
                 </div>
               ) : null}
               {Array.isArray(ketQuaNhap.errors) && ketQuaNhap.errors.length ? (
