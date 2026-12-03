@@ -4054,19 +4054,27 @@ function CalendarDetail() {
                                           thành một cột riêng: cột ngày chỉ rộng ~110px,
                                           để avatar chiếm một cột thì phần chữ còn quá hẹp
                                           và "F 205 - Nguyễn Việt" vỡ thành 5 dòng. */}
-                                      <span style={{ minWidth: 0 }}>
-                                        <b>
-                                          <img className="avatar" alt="" src={avatarUrl(it.owner || it.title, idx)} loading="lazy" />
-                                          {it.classLabel || it.title}
-                                        </b>
-                                        {it.ownerLabel ? <small className="lesson__who">{it.ownerLabel}</small> : null}
-                                        <small>{it.time}</small>
-                                        {it.kind === "session" && it.raw?.teaching_plan_status ? (
-                                          <span
-                                            className={`badge ${teachingPlanStatusBadge[it.raw.teaching_plan_status] || "gray"}`}
-                                            style={{ display: "flex", width: "fit-content", marginTop: 4, fontSize: 10.5, fontWeight: 700, padding: "2px 8px", lineHeight: 1.35 }}
-                                          >
-                                            {teachingPlanStatusOptions[it.raw.teaching_plan_status] || it.raw.teaching_plan_status}
+                                      {/* 03/12/2026 chủ TT: hàng 1 = lớp + giờ ca, hàng 2 = giáo
+                                          viên + trạng thái — thẻ thấp hơn, đọc lướt nhanh hơn. */}
+                                      <span style={{ minWidth: 0, flex: 1 }}>
+                                        <span className="lesson__row">
+                                          <b>
+                                            <img className="avatar" alt="" src={avatarUrl(it.owner || it.title, idx)} loading="lazy" />
+                                            {it.classLabel || it.title}
+                                          </b>
+                                          {it.time ? <small className="lesson__time">{it.time}</small> : null}
+                                        </span>
+                                        {it.ownerLabel || (it.kind === "session" && it.raw?.teaching_plan_status) ? (
+                                          <span className="lesson__row">
+                                            {it.ownerLabel ? <small className="lesson__who">{it.ownerLabel}</small> : null}
+                                            {it.kind === "session" && it.raw?.teaching_plan_status ? (
+                                              <span
+                                                className={`badge ${teachingPlanStatusBadge[it.raw.teaching_plan_status] || "gray"}`}
+                                                style={{ display: "inline-flex", width: "fit-content", fontSize: 10.5, fontWeight: 700, padding: "2px 8px", lineHeight: 1.35 }}
+                                              >
+                                                {teachingPlanStatusOptions[it.raw.teaching_plan_status] || it.raw.teaching_plan_status}
+                                              </span>
+                                            ) : null}
                                           </span>
                                         ) : null}
                                       </span>

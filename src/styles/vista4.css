@@ -257,6 +257,12 @@
 .v4page .lesson b{display:block;font-size:10.5px;overflow-wrap:break-word}
 .v4page .lesson small{display:block;color:inherit;opacity:.75;font-size:9.5px}
 .v4page .lesson__who{font-weight:600;opacity:.9;overflow-wrap:break-word}
+/* Thẻ ca 2 hàng (03/12/2026): lớp + giờ | giáo viên + trạng thái. Hẹp quá thì tự xuống dòng. */
+.v4page .lesson__row{display:flex;flex-wrap:wrap;align-items:center;column-gap:6px;row-gap:2px;min-width:0}
+.v4page .lesson__row + .lesson__row{margin-top:3px}
+.v4page .lesson__row b{min-width:0}
+.v4page .lesson__row small{display:inline}
+.v4page .lesson__time{white-space:nowrap}
 .v4page .lesson.normal{background:var(--primary-soft);color:#9A4A12}
 .v4page .lesson.review{background:var(--success-soft);color:#1F6E42}
 .v4page .lesson.test{background:var(--purple-soft);color:#6B41C9}

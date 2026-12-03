@@ -274,7 +274,9 @@ function DailyReport() {
     };
   }, [isDay, selectedSessionId, selectedEditableReport]);
 
-  const saveReport = async (advance) => {
+  // gui = true (nút "Lưu & gửi", 03/12/2026): lưu xong gửi duyệt luôn rồi chuyển sang ca
+  // tiếp theo. Gửi hỏng (thiếu ảnh minh chứng…) thì bản đã lưu vẫn còn, báo lý do.
+  const saveReport = async (advance, gui = false) => {
     setFormError("");
     if (!selectedSessionId) {
       setFormError("Vui lòng chọn lớp học.");
@@ -302,18 +304,31 @@ function DailyReport() {
       // SessionReport.session là OneToOne (unique): nếu buổi dạy đã có báo cáo (kể cả bị từ chối /
       // cần sửa) thì phải PATCH cập nhật, POST tạo mới sẽ bị 400. Chỉ tạo mới khi chưa có báo cáo.
       const existingStatus = selectedSession?.report_status;
+      let daLuu;
       if (existingStatus) {
         const existingList = await listSessionReports({ session: Number(selectedSessionId) });
         const existing = (existingList?.results || [])[0];
         if (existing?.id) {
-          await updateSessionReport(existing.id, payload);
+          daLuu = await updateSessionReport(existing.id, payload);
         } else {
-          await createSessionReport(payload);
+          daLuu = await createSessionReport(payload);
         }
       } else {
-        await createSessionReport(payload);
+        daLuu = await createSessionReport(payload);
       }
-      setNotice("Đã lưu báo cáo buổi dạy.");
+      if (gui && daLuu?.id) {
+        try {
+          await submitSessionReport(daLuu.id);
+          setNotice("Đã lưu và gửi báo cáo buổi dạy cho quản lý duyệt.");
+        } catch (e) {
+          // Bản lưu vẫn còn ở Nháp; giữ lại ca này để giáo viên bổ sung rồi gửi.
+          setFormError(`Đã lưu nháp nhưng chưa gửi được: ${e?.response?.data?.detail || "vui lòng thử lại."}`);
+          setReloadKey((k) => k + 1);
+          return;
+        }
+      } else {
+        setNotice("Đã lưu báo cáo buổi dạy.");
+      }
       setForm({ student_count: "", topic: "", activities: "" });
       if (advance) {
         const next = sessions.find((s) => !isReported(s.report_status) && String(s.id) !== String(selectedSessionId));
@@ -645,7 +660,7 @@ function DailyReport() {
                 <div className="flex mt16" style={{ justifyContent: "flex-end", gap: 8, flexWrap: "wrap" }}>
                   <button type="button" className="btn ghost" disabled={saving || selectedReported} onClick={() => saveReport(false)}>💾 Lưu tạm</button>
                   <button type="button" className="btn ghost" onClick={() => { setForm({ student_count: "", topic: "", activities: "" }); setFormError(""); }}>Xóa</button>
-                  <button type="button" className="btn primary" disabled={saving || selectedReported || !sessions.length} onClick={() => saveReport(true)}>{saving ? "Đang lưu..." : "Lưu & Tiếp tục"}</button>
+                  <button type="button" className="btn primary" disabled={saving || selectedReported || !sessions.length} onClick={() => saveReport(true, true)}>{saving ? "Đang lưu..." : "Lưu & gửi"}</button>
                 </div>
               </div>
 
