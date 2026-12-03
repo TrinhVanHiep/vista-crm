@@ -6,6 +6,7 @@ import { taiBangDiemLop,
   bulkReviewMonthlyScorecards,
   bulkRecallMonthlyScorecards,
   bulkSubmitMonthlyScorecards,
+  getMonthlyScorecard,
   importReportCards,
   listClassroomsAll,
   listMonthlyScorecards,
@@ -13,6 +14,7 @@ import { taiBangDiemLop,
 } from "../services/calendarService";
 import { useAuth } from "../auth/AuthProvider";
 import NhapChuyenCanThang from "../components/reports/NhapChuyenCanThang";
+import ReportCardEditor from "../components/report/ReportCardEditor";
 import {
   Badge,
   Button,
@@ -132,6 +134,10 @@ export default function StudentLearningReport() {
   const [ketQuaNhap, setKetQuaNhap] = useState(null);
   // Khoá nạp lại sau khi nhập file. Khai ở đây, TRÊN useEffect tải dữ liệu.
   const [taiLai, setTaiLai] = useState(0);
+  // Sửa từng em ngay trên danh sách (03/12/2026): trước kia "Sửa" chuyển sang trang
+  // phiếu rồi phải bấm thêm "Nhập thông tin phiếu" — giáo viên không tìm ra.
+  const [phieuSua, setPhieuSua] = useState(null);
+  const [dangMoPhieu, setDangMoPhieu] = useState(null);
   const [xepLoai, setXepLoai] = useState("");
   const [chiXemGiam, setChiXemGiam] = useState(false);
   const [locTrangThai, setLocTrangThai] = useState("");
@@ -260,6 +266,17 @@ export default function StudentLearningReport() {
   // backend, nhưng màn phiếu đã ẩn ô nhập với phiếu đã duyệt, nên nút "Sửa" chỉ
   // dẫn tới một trang không sửa được gì.
   const suaDuoc = (r) => laNguoiNhap && SUA_NOP_DUOC.includes(r.status);
+  const moSuaPhieu = async (id) => {
+    setDangMoPhieu(id);
+    setLoi("");
+    try {
+      setPhieuSua(await getMonthlyScorecard(id));
+    } catch {
+      setLoi("Không mở được phiếu của học viên này. Vui lòng thử lại.");
+    } finally {
+      setDangMoPhieu(null);
+    }
+  };
   // Rút lại (01/12/2026): giáo viên gửi duyệt xong mới thấy sai thì tự lấy phiếu
   // về Nháp để sửa, không phải chờ quản lý bấm Trả lại. Chỉ phiếu CHỜ DUYỆT —
   // duyệt rồi thì vẫn khoá. Quản trị đã có nút Trả lại nên không hiện thêm.
@@ -647,7 +664,12 @@ export default function StudentLearningReport() {
               onClick={(e) => e.stopPropagation()}
             >
               {suaDuoc(r) ? (
-                <Button size="sm" onClick={() => navigate(`/phieu-bao-cao/${r.id}`)}>
+                <Button
+                  size="sm"
+                  loading={dangMoPhieu === r.id}
+                  title="Nhập điểm, chuyên cần, nhận xét của riêng em này"
+                  onClick={() => moSuaPhieu(r.id)}
+                >
                   Sửa
                 </Button>
               ) : (
@@ -927,9 +949,14 @@ export default function StudentLearningReport() {
           {/* Bản chi tiết (phiếu phụ huynh) cả lớp, mỗi em một trang → lưu PDF. */}
           <Button
             variant="ghost"
-            disabled={!lopId}
-            title={lopId ? "" : "Chọn một lớp ở bộ lọc để in phiếu cả lớp"}
+            title="Phiếu báo cáo của cả lớp, mỗi em một trang A4 — lưu thành 1 file PDF để in"
             onClick={() => {
+              // Không làm mờ nút khi chưa chọn lớp: nút mờ thì giáo viên tưởng không có tính năng.
+              if (!lopId) {
+                setLoi("Chọn một lớp ở ô “Lớp” trong bộ lọc trước, rồi bấm “Tải phiếu cả lớp (PDF)”.");
+                window.scrollTo({ top: 0, behavior: "smooth" });
+                return;
+              }
               const l = lops.find((x) => String(x.id) === String(lopId));
               const q = new URLSearchParams({
                 classroom: lopId, month: thang, year: nam, ten: l?.class_code || l?.name || "",
@@ -937,7 +964,7 @@ export default function StudentLearningReport() {
               navigate(`/phieu-bao-cao-lop?${q}`);
             }}
           >
-            🖨️ In phiếu cả lớp (PDF)
+            🖨️ Tải phiếu cả lớp (PDF)
           </Button>
           {/* Nhập file là phép GỘP một chiều — nhập lại KHÔNG hoàn tác được lượt
               nhập sai tháng, vì ô để trống giữ nguyên số cũ. Đây là lối thoát. */}
@@ -960,6 +987,13 @@ export default function StudentLearningReport() {
       />
 
       {boLoc}
+      {phieuSua ? (
+        <ReportCardEditor
+          card={phieuSua}
+          onDong={() => setPhieuSua(null)}
+          onXong={() => { setPhieuSua(null); setThongBao("Đã lưu phiếu của học viên."); setTaiLai((n) => n + 1); }}
+        />
+      ) : null}
       {moChuyenCan && lopId ? (
         <NhapChuyenCanThang
           lopId={lopId}
@@ -1209,9 +1243,9 @@ export default function StudentLearningReport() {
 
           <div className="alert orange" style={{ marginBottom: 14, display: "block" }}>
             <div style={{ fontSize: 12.5, lineHeight: 1.6 }}>
-              <strong>Muốn nhập tay từng học viên?</strong> Đóng hộp này, bấm vào
-              một dòng trong bảng để mở phiếu của học viên đó, rồi bấm
-              “Nhập thông tin phiếu”.
+              <strong>Muốn nhập tay từng học viên?</strong> Đóng hộp này, bấm nút
+              “Sửa” ở dòng của học viên đó để nhập điểm, chuyên cần và nhận xét
+              riêng em đó — không phải nhập lại cả lớp.
             </div>
           </div>
 
