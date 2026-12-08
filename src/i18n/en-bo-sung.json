@@ -926,5 +926,13 @@
  "Bật": "On",
  "Tắt": "Off",
  "Lưu & gửi": "Save & submit",
- "Đã lưu và gửi báo cáo buổi dạy cho quản lý duyệt.": "Saved and submitted the session report for approval."
+ "Đã lưu và gửi báo cáo buổi dạy cho quản lý duyệt.": "Saved and submitted the session report for approval.",
+ "Cơ chế riêng theo lớp": "Class-specific pay rule",
+ "% hưởng riêng": "Custom share %",
+ "Tiền cố định mỗi ca": "Fixed amount per session",
+ "Chưa có lớp nào đặt cơ chế riêng.": "No class has a custom rule yet.",
+ "Cơ chế": "Rule",
+ "Áp từ": "From",
+ "Đã lưu cơ chế riêng. Bảng lương các tháng chưa chốt tự tính lại.": "Custom rule saved. Unfinalised payroll months recalculate automatically.",
+ "Đã lưu cơ chế riêng theo lớp.": "Class-specific rule saved."
 }

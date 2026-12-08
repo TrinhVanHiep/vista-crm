@@ -79,6 +79,21 @@ export async function luuCauHinhLuong(id, payload) {
   return data;
 }
 
+/** Cơ chế hưởng riêng theo GV + lớp (% riêng hoặc tiền cố định mỗi ca) — payroll/co_che_lop.py. */
+export async function layCoCheLop(teacherId) {
+  const { data } = await apiClient.get("/payroll/co-che-lop/", { params: { teacher: teacherId } });
+  return { ds: data?.ds || [], lopChon: data?.lop_chon || [] };
+}
+
+export async function luuCoCheLop(payload) {
+  const { data } = await apiClient.post("/payroll/co-che-lop/", payload);
+  return data;
+}
+
+export async function xoaCoCheLop(id) {
+  await apiClient.delete(`/payroll/co-che-lop/${id}/`);
+}
+
 /** Máy chấm công: mã trên máy + gợi ý gán người (attendance/gan_nguoi.py). */
 export async function layNguoiTrenMay() {
   const { data } = await apiClient.get("/payroll/may-cham-cong/nguoi/");

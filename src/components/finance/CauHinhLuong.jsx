@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { dinhDangTien, loiApi } from "../../services/financeService";
 import { layCauHinhLuong, layNhanSuChuaCoLuong, luuCauHinhLuong, themNhanSuLuong } from "../../services/payrollService";
+import CoCheLopRieng from "./CoCheLopRieng";
 import { Button, Field, Input, Modal } from "./v3/ui";
 import { color } from "./v3/theme";
 
@@ -58,6 +59,9 @@ export default function CauHinhLuong({ teacherId, onDong, onDaLuu }) {
   const [dsGv, setDsGv] = useState([]);
   const [loi, setLoi] = useState("");
   const [dang, setDang] = useState(false);
+  // Cơ chế theo lớp lưu ngay khi Thêm / Xoá; đóng khung thì báo bảng lương tải lại số mới.
+  const [daDoiCoChe, setDaDoiCoChe] = useState(false);
+  const dong = () => (daDoiCoChe ? onDaLuu?.("Đã lưu cơ chế riêng theo lớp.") : onDong?.());
   const moi = !teacherId;
 
   useEffect(() => {
@@ -124,10 +128,10 @@ export default function CauHinhLuong({ teacherId, onDong, onDaLuu }) {
       title={moi ? "Thêm nhân sự vào bảng lương" : `Cấu hình lương — ${f?.teacher_name || ""}`}
       sub="Áp dụng cho mọi tháng. Khoản riêng của một tháng (phạt, thuế…) dùng nút Chỉnh."
       width={640}
-      onClose={onDong}
+      onClose={dong}
       footer={(
         <>
-          <Button variant="ghost" onClick={onDong}>Huỷ</Button>
+          <Button variant="ghost" onClick={dong}>{daDoiCoChe ? "Đóng" : "Huỷ"}</Button>
           <Button disabled={!f || dang} onClick={luu}>{dang ? "Đang lưu..." : "Lưu"}</Button>
         </>
       )}
@@ -167,6 +171,10 @@ export default function CauHinhLuong({ teacherId, onDong, onDaLuu }) {
             <Input inputMode="numeric" value={f.khau_tru_co_che_phan_tram ?? 0} placeholder="0"
                    onChange={(e) => doi("khau_tru_co_che_phan_tram")(e.target.value.replace(/[^\d.]/g, ""))} />
           </Field>
+          {!moi && !nuocNgoai && f.teacher ? (
+            <CoCheLopRieng teacherId={f.teacher} tyLeMacDinh={Number(f.class_revenue_share_percent) || 0}
+                           onDoi={() => setDaDoiCoChe(true)} />
+          ) : null}
           {nuocNgoai ? (
             <div style={{ gridColumn: "1 / -1", fontSize: 12.5, color: color.muted }}>
               Lương = đơn giá × số ca dạy có báo cáo đã duyệt trong tháng. Không lương cứng, không chia % học phí.

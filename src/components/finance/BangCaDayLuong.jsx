@@ -46,19 +46,32 @@ const BangCaDayLuong = forwardRef(function BangCaDayLuong({ teacherId, thang, na
     const s = sua[c.session] || {};
     const siSo = s.si_so ?? c.si_so;
     const tinh = s.tinh ?? c.tinh;
+    // Cơ chế riêng của lớp (08/12/2026): "% lớp" thay mặc định của người; "cố định" = tiền/ca, trừ khi
+    // ca đã sửa tay học phí hoặc % (sửa tay thắng) — tính y như payroll/co_che_lop.py::tien_ca.
+    const coChe = c.co_che;
+    const tlMacDinh = coChe?.kieu === "ty_le" ? coChe.gia_tri : c.ty_le_mac_dinh;
     const gia = giaTri(s, "don_gia", c.don_gia, c.don_gia_mac_dinh);
-    const tl = giaTri(s, "ty_le", c.ty_le, c.ty_le_mac_dinh);
+    const tl = giaTri(s, "ty_le", c.ty_le, tlMacDinh);
+    const coTay = (k, cu) => (s[k] === undefined ? cu : s[k] !== "" && s[k] !== null);
+    const coDinh = coChe?.kieu === "co_dinh" && !coTay("don_gia", c.gia_rieng) && !coTay("ty_le", c.ty_le_rieng);
     const khung = `${c.ngay} ${c.gio}`;
     const trungDaTra = d.nuoc_ngoai && tinh && khungDaTra.has(khung);
     if (d.nuoc_ngoai && tinh) khungDaTra.add(khung);
     const trungGio = (lopTheoKhung[khung] || []).filter((x) => x.session !== c.session).map((x) => x.lop);
-    return { ...c, siSo, tinhMoi: tinh, gia, tl, trungDaTra, trungGio,
-             tienMoi: trungDaTra ? 0 : tienCa(gia, Number(siSo) || 0, tinh, tl), doi: Object.keys(s).length > 0 };
+    const tienLop = coDinh ? (tinh ? coChe.gia_tri : 0) : tienCa(gia, Number(siSo) || 0, tinh, tl);
+    return { ...c, siSo, tinhMoi: tinh, gia, tl, tlMacDinh, coDinh, trungDaTra, trungGio,
+             tienMoi: trungDaTra ? 0 : tienLop, doi: Object.keys(s).length > 0 };
   });
   const giaLop = Object.fromEntries(d.ca.map((c) => [c.classroom, c.don_gia_mac_dinh]));
-  const tongMoi = dong.reduce((t, c) => t + c.tienMoi, 0)
-    + them.reduce((t, x) => t + tienCa(x.don_gia !== "" ? Number(x.don_gia) : (giaLop[x.classroom] ?? 0),
-      Number(x.si_so) || 0, true, x.ty_le !== "" ? Number(x.ty_le) : d.ty_le), 0);
+  const coCheLop = d.co_che_lop || {};
+  const tienThem = (x) => {
+    const cc = coCheLop[x.classroom];
+    if (cc?.kieu === "co_dinh" && x.don_gia === "" && x.ty_le === "") return cc.gia_tri;
+    const tlLop = cc?.kieu === "ty_le" ? cc.gia_tri : d.ty_le;
+    return tienCa(x.don_gia !== "" ? Number(x.don_gia) : (giaLop[x.classroom] ?? 0),
+      Number(x.si_so) || 0, true, x.ty_le !== "" ? Number(x.ty_le) : tlLop);
+  };
+  const tongMoi = dong.reduce((t, c) => t + c.tienMoi, 0) + them.reduce((t, x) => t + tienThem(x), 0);
   const coDoi = dong.some((c) => c.doi) || them.length > 0;
   const datSua = (id, k, v) => setSua((x) => ({ ...x, [id]: { ...(x[id] || {}), [k]: v } }));
 
@@ -110,7 +123,7 @@ const BangCaDayLuong = forwardRef(function BangCaDayLuong({ teacherId, thang, na
       <div style={{ display: "flex", gap: 10, alignItems: "baseline", flexWrap: "wrap" }}>
         <b style={{ fontSize: 14 }}>Lương dạy theo từng ca</b>
         <span style={{ fontSize: 12, color: color.muted }}>
-          {d.nuoc_ngoai ? `GV nước ngoài: ${tien(d.gia_ca)} đ / ca` : `Mỗi ca = sĩ số × học phí/lượt × % hưởng (mặc định ${d.ty_le}% của nhân sự này)`}
+          {d.nuoc_ngoai ? `GV nước ngoài: ${tien(d.gia_ca)} đ / ca` : `Mỗi ca = sĩ số × học phí/lượt × % hưởng (mặc định ${d.ty_le}% của nhân sự này${Object.keys(d.co_che_lop || {}).length ? "; lớp có cơ chế riêng ghi dưới tên lớp" : ""})`}
         </span>
       </div>
       <div style={{ fontSize: 12.5, background: "#FFF6EF", borderRadius: 8, padding: "7px 10px" }}>
@@ -137,6 +150,13 @@ const BangCaDayLuong = forwardRef(function BangCaDayLuong({ teacherId, thang, na
                 <td style={{ padding: 6 }}>{ngayVN(c.ngay)} {c.gio}</td>
                 <td style={{ padding: 6 }}>
                   {c.lop}{c.bo_sung ? <span style={{ color: color.orange }}> · bổ sung</span> : null}
+                  {c.co_che ? (
+                    <div style={{ fontSize: 11.5, color: color.orange }}
+                         title="Cơ chế riêng của lớp — đặt ở ⚙ Cấu hình lương. Sửa tay ở ca này vẫn thắng.">
+                      Cơ chế lớp: {c.co_che.kieu === "ty_le" ? `${c.co_che.gia_tri}%` : `${tien(c.co_che.gia_tri)} đ/ca`}
+                      {c.co_che.kieu === "co_dinh" && !c.coDinh ? " (ca này sửa tay)" : ""}
+                    </div>
+                  ) : null}
                   {c.trungGio.length ? (
                     <div style={{ fontSize: 11.5, color: color.red }}
                          title="Một người không dạy hai lớp cùng lúc — kiểm lại ca nào thật sự dạy.">
@@ -155,8 +175,8 @@ const BangCaDayLuong = forwardRef(function BangCaDayLuong({ teacherId, thang, na
                          onChange={(e) => datSua(c.session, "don_gia", e.target.value.replace(/[^0-9]/g, ""))} />
                 </td>
                 <td style={{ padding: 6 }}>
-                  <input value={sua[c.session]?.ty_le ?? (c.ty_le_rieng ? String(c.ty_le) : "")} placeholder={`${c.ty_le_mac_dinh}`}
-                         title={`Mặc định của nhân sự: ${c.ty_le_mac_dinh}%`} disabled={d.nuoc_ngoai}
+                  <input value={sua[c.session]?.ty_le ?? (c.ty_le_rieng ? String(c.ty_le) : "")} placeholder={c.coDinh ? "—" : `${c.tlMacDinh}`}
+                         title={c.co_che?.kieu === "ty_le" ? `Cơ chế lớp: ${c.tlMacDinh}% (mặc định nhân sự ${c.ty_le_mac_dinh}%)` : `Mặc định của nhân sự: ${c.ty_le_mac_dinh}%`} disabled={d.nuoc_ngoai}
                          style={{ ...o, width: 52, textAlign: "right", borderColor: c.ty_le_rieng || sua[c.session]?.ty_le ? color.orange : color.borderStrong }}
                          onChange={(e) => datSua(c.session, "ty_le", e.target.value.replace(/[^0-9.]/g, ""))} />
                 </td>
@@ -192,7 +212,7 @@ const BangCaDayLuong = forwardRef(function BangCaDayLuong({ teacherId, thang, na
                          onChange={(e) => setThem((t) => t.map((y, j) => (j === i ? { ...y, don_gia: e.target.value.replace(/[^0-9]/g, "") } : y)))} />
                 </td>
                 <td style={{ padding: 6 }}>
-                  <input value={x.ty_le} placeholder={`${d.ty_le}`} style={{ ...o, width: 52, textAlign: "right" }}
+                  <input value={x.ty_le} placeholder={coCheLop[x.classroom]?.kieu === "ty_le" ? `${coCheLop[x.classroom].gia_tri}` : coCheLop[x.classroom] ? "—" : `${d.ty_le}`} style={{ ...o, width: 52, textAlign: "right" }}
                          onChange={(e) => setThem((t) => t.map((y, j) => (j === i ? { ...y, ty_le: e.target.value.replace(/[^0-9.]/g, "") } : y)))} />
                 </td>
                 <td style={{ padding: 6, color: color.muted, fontSize: 12 }}>tính khi lưu</td>
