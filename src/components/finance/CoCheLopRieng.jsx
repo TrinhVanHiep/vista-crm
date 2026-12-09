@@ -7,7 +7,7 @@ import { color } from "./v3/theme";
 /**
  * Cơ chế hưởng RIÊNG theo lớp của một giáo viên (08/12/2026, chủ TT chốt: % riêng hoặc tiền cố định
  * mỗi ca, theo GV + lớp). Áp từ tháng chọn trở đi cho mọi ca của lớp đó; tháng trước giữ nguyên.
- * Ưu tiên khi tính một ca: sửa tay ở ca (✎ Sửa → Lương dạy theo từng ca) > cơ chế lớp > mặc định.
+ * Cơ chế lớp là số cuối cùng (09/12/2026): thắng cả số sửa tay ở ca (✎ Sửa → Lương dạy theo từng ca).
  * Mỗi dòng lưu ngay khi bấm Thêm / Xoá. Nút "Lưu" ở chân khung Cấu hình lương cũng lưu dòng đang nhập dở
  * (ref.luu) — 08/12/2026 trên prod người dùng nhập xong bấm "Lưu" chân khung nên cơ chế không được ghi.
  * Lưu / xoá xong máy chủ tự tính lại các tháng đã chốt chưa chuyển lương (payroll/co_che_lop.py).
@@ -86,7 +86,7 @@ const CoCheLopRieng = forwardRef(function CoCheLopRieng({ teacherId, tyLeMacDinh
         <b style={{ fontSize: 14 }}>Cơ chế riêng theo lớp</b>
         <div style={{ fontSize: 12.5, color: color.muted, marginTop: 2 }}>
           Lớp không có trong danh sách dưới đây tính theo mặc định ({tyLeMacDinh}% hưởng). Đặt % riêng, hoặc tiền cố định
-          mỗi ca (không phụ thuộc sĩ số). Áp từ tháng chọn trở đi; ca đã sửa tay vẫn giữ số sửa tay.
+          mỗi ca (không phụ thuộc sĩ số). Áp từ tháng chọn trở đi; đây là số cuối cùng, thay cả học phí / % đã sửa tay ở từng ca.
         </div>
       </div>
       {!d ? <div style={{ color: loi ? color.red : color.muted, fontSize: 13 }}>{loi || "Đang tải…"}</div> : (

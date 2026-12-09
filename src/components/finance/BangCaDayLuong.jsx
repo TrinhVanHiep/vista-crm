@@ -46,30 +46,29 @@ const BangCaDayLuong = forwardRef(function BangCaDayLuong({ teacherId, thang, na
     const s = sua[c.session] || {};
     const siSo = s.si_so ?? c.si_so;
     const tinh = s.tinh ?? c.tinh;
-    // Cơ chế riêng của lớp (08/12/2026): "% lớp" thay mặc định của người; "cố định" = tiền/ca, trừ khi
-    // ca đã sửa tay học phí hoặc % (sửa tay thắng) — tính y như payroll/co_che_lop.py::tien_ca.
+    // Cơ chế riêng của lớp là số CUỐI CÙNG (09/12/2026): "cố định" = tiền/ca, bỏ qua học phí / % sửa tay;
+    // "% lớp" thay % (học phí sửa tay vẫn dùng) — tính y như payroll/co_che_lop.py::tien_ca.
     const coChe = c.co_che;
     const tlMacDinh = coChe?.kieu === "ty_le" ? coChe.gia_tri : c.ty_le_mac_dinh;
     const gia = giaTri(s, "don_gia", c.don_gia, c.don_gia_mac_dinh);
-    const tl = giaTri(s, "ty_le", c.ty_le, tlMacDinh);
-    const coTay = (k, cu) => (s[k] === undefined ? cu : s[k] !== "" && s[k] !== null);
-    const coDinh = coChe?.kieu === "co_dinh" && !coTay("don_gia", c.gia_rieng) && !coTay("ty_le", c.ty_le_rieng);
+    const tl = coChe?.kieu === "ty_le" ? coChe.gia_tri : giaTri(s, "ty_le", c.ty_le, tlMacDinh);
+    const coDinh = coChe?.kieu === "co_dinh";
+    const tayBiBo = coDinh ? (c.gia_rieng || c.ty_le_rieng) : coChe?.kieu === "ty_le" && c.ty_le_rieng;
     const khung = `${c.ngay} ${c.gio}`;
     const trungDaTra = d.nuoc_ngoai && tinh && khungDaTra.has(khung);
     if (d.nuoc_ngoai && tinh) khungDaTra.add(khung);
     const trungGio = (lopTheoKhung[khung] || []).filter((x) => x.session !== c.session).map((x) => x.lop);
     const tienLop = coDinh ? (tinh ? coChe.gia_tri : 0) : tienCa(gia, Number(siSo) || 0, tinh, tl);
-    return { ...c, siSo, tinhMoi: tinh, gia, tl, tlMacDinh, coDinh, trungDaTra, trungGio,
+    return { ...c, siSo, tinhMoi: tinh, gia, tl, tlMacDinh, coDinh, tayBiBo, trungDaTra, trungGio,
              tienMoi: trungDaTra ? 0 : tienLop, doi: Object.keys(s).length > 0 };
   });
   const giaLop = Object.fromEntries(d.ca.map((c) => [c.classroom, c.don_gia_mac_dinh]));
   const coCheLop = d.co_che_lop || {};
   const tienThem = (x) => {
     const cc = coCheLop[x.classroom];
-    if (cc?.kieu === "co_dinh" && x.don_gia === "" && x.ty_le === "") return cc.gia_tri;
-    const tlLop = cc?.kieu === "ty_le" ? cc.gia_tri : d.ty_le;
-    return tienCa(x.don_gia !== "" ? Number(x.don_gia) : (giaLop[x.classroom] ?? 0),
-      Number(x.si_so) || 0, true, x.ty_le !== "" ? Number(x.ty_le) : tlLop);
+    if (cc?.kieu === "co_dinh") return cc.gia_tri;
+    const tl = cc?.kieu === "ty_le" ? cc.gia_tri : (x.ty_le !== "" ? Number(x.ty_le) : d.ty_le);
+    return tienCa(x.don_gia !== "" ? Number(x.don_gia) : (giaLop[x.classroom] ?? 0), Number(x.si_so) || 0, true, tl);
   };
   const tongMoi = dong.reduce((t, c) => t + c.tienMoi, 0) + them.reduce((t, x) => t + tienThem(x), 0);
   const coDoi = dong.some((c) => c.doi) || them.length > 0;
@@ -152,9 +151,9 @@ const BangCaDayLuong = forwardRef(function BangCaDayLuong({ teacherId, thang, na
                   {c.lop}{c.bo_sung ? <span style={{ color: color.orange }}> · bổ sung</span> : null}
                   {c.co_che ? (
                     <div style={{ fontSize: 11.5, color: color.orange }}
-                         title="Cơ chế riêng của lớp — đặt ở ⚙ Cấu hình lương. Sửa tay ở ca này vẫn thắng.">
+                         title="Cơ chế riêng của lớp (đặt ở ⚙ Cấu hình lương) là số cuối cùng — muốn đổi thì sửa ở đó.">
                       Cơ chế lớp: {c.co_che.kieu === "ty_le" ? `${c.co_che.gia_tri}%` : `${tien(c.co_che.gia_tri)} đ/ca`}
-                      {c.co_che.kieu === "co_dinh" && !c.coDinh ? " (ca này sửa tay)" : ""}
+                      {c.tayBiBo ? " (bỏ qua số sửa tay ở ca)" : ""}
                     </div>
                   ) : null}
                   {c.trungGio.length ? (
@@ -169,15 +168,19 @@ const BangCaDayLuong = forwardRef(function BangCaDayLuong({ teacherId, thang, na
                          onChange={(e) => datSua(c.session, "si_so", e.target.value.replace(/[^0-9]/g, ""))} />
                 </td>
                 <td style={{ padding: 6 }}>
-                  <input value={sua[c.session]?.don_gia ?? (c.gia_rieng ? String(c.don_gia) : "")} placeholder={tien(c.don_gia_mac_dinh)}
-                         title={`Mặc định: ${tien(c.don_gia_mac_dinh)} (${c.gia_nhan})`} disabled={d.nuoc_ngoai}
-                         style={{ ...o, width: 84, textAlign: "right", borderColor: c.gia_rieng || sua[c.session]?.don_gia ? color.orange : color.borderStrong }}
+                  <input value={c.coDinh ? "" : sua[c.session]?.don_gia ?? (c.gia_rieng ? String(c.don_gia) : "")}
+                         placeholder={c.coDinh ? "—" : tien(c.don_gia_mac_dinh)}
+                         title={c.coDinh ? "Lớp tính tiền cố định mỗi ca — không dùng học phí" : `Mặc định: ${tien(c.don_gia_mac_dinh)} (${c.gia_nhan})`}
+                         disabled={d.nuoc_ngoai || c.coDinh}
+                         style={{ ...o, width: 84, textAlign: "right", borderColor: !c.coDinh && (c.gia_rieng || sua[c.session]?.don_gia) ? color.orange : color.borderStrong }}
                          onChange={(e) => datSua(c.session, "don_gia", e.target.value.replace(/[^0-9]/g, ""))} />
                 </td>
                 <td style={{ padding: 6 }}>
-                  <input value={sua[c.session]?.ty_le ?? (c.ty_le_rieng ? String(c.ty_le) : "")} placeholder={c.coDinh ? "—" : `${c.tlMacDinh}`}
-                         title={c.co_che?.kieu === "ty_le" ? `Cơ chế lớp: ${c.tlMacDinh}% (mặc định nhân sự ${c.ty_le_mac_dinh}%)` : `Mặc định của nhân sự: ${c.ty_le_mac_dinh}%`} disabled={d.nuoc_ngoai}
-                         style={{ ...o, width: 52, textAlign: "right", borderColor: c.ty_le_rieng || sua[c.session]?.ty_le ? color.orange : color.borderStrong }}
+                  <input value={c.co_che ? "" : sua[c.session]?.ty_le ?? (c.ty_le_rieng ? String(c.ty_le) : "")}
+                         placeholder={c.coDinh ? "—" : `${c.tlMacDinh}`}
+                         title={c.co_che ? "Lớp có cơ chế riêng — sửa ở ⚙ Cấu hình lương" : `Mặc định của nhân sự: ${c.ty_le_mac_dinh}%`}
+                         disabled={d.nuoc_ngoai || Boolean(c.co_che)}
+                         style={{ ...o, width: 52, textAlign: "right", borderColor: !c.co_che && (c.ty_le_rieng || sua[c.session]?.ty_le) ? color.orange : color.borderStrong }}
                          onChange={(e) => datSua(c.session, "ty_le", e.target.value.replace(/[^0-9.]/g, ""))} />
                 </td>
                 <td style={{ padding: 6, textAlign: "right", fontWeight: c.doi ? 700 : 400 }}>{tien(c.tienMoi)}</td>
