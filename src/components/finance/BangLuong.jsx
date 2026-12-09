@@ -480,6 +480,8 @@ export default function BangLuong({ thang, nam, coTheGhi = false, coSuaLuong = f
       {cauHinh !== undefined ? (
         <CauHinhLuong
           teacherId={cauHinh}
+          thang={thang}
+          nam={nam}
           onDong={() => setCauHinh(undefined)}
           onDaLuu={(tb) => { setCauHinh(undefined); lamMoi(tb); }}
         />

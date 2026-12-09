@@ -91,7 +91,8 @@ export async function luuCoCheLop(payload) {
 }
 
 export async function xoaCoCheLop(id) {
-  await apiClient.delete(`/payroll/co-che-lop/${id}/`);
+  const { data } = await apiClient.delete(`/payroll/co-che-lop/${id}/`);
+  return data;
 }
 
 /** Máy chấm công: mã trên máy + gợi ý gán người (attendance/gan_nguoi.py). */

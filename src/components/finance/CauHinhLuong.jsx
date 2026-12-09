@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { dinhDangTien, loiApi } from "../../services/financeService";
 import { layCauHinhLuong, layNhanSuChuaCoLuong, luuCauHinhLuong, themNhanSuLuong } from "../../services/payrollService";
 import CoCheLopRieng from "./CoCheLopRieng";
@@ -54,13 +54,14 @@ const TIEN = [
   ["allowance", "Phụ cấp (đ/tháng)"],
 ];
 
-export default function CauHinhLuong({ teacherId, onDong, onDaLuu }) {
+export default function CauHinhLuong({ teacherId, thang, nam, onDong, onDaLuu }) {
   const [f, setF] = useState(null);
   const [dsGv, setDsGv] = useState([]);
   const [loi, setLoi] = useState("");
   const [dang, setDang] = useState(false);
   // Cơ chế theo lớp lưu ngay khi Thêm / Xoá; đóng khung thì báo bảng lương tải lại số mới.
   const [daDoiCoChe, setDaDoiCoChe] = useState(false);
+  const coCheRef = useRef(null);
   const dong = () => (daDoiCoChe ? onDaLuu?.("Đã lưu cơ chế riêng theo lớp.") : onDong?.());
   const moi = !teacherId;
 
@@ -87,6 +88,8 @@ export default function CauHinhLuong({ teacherId, onDong, onDaLuu }) {
 
   const luu = async () => {
     if (moi && !f.teacher) { setLoi("Chọn nhân sự."); return; }
+    // Dòng cơ chế theo lớp đang nhập dở -> lưu luôn (lỗi thì dừng, lỗi hiện ngay dưới mục đó).
+    if (coCheRef.current?.dangNhap() && !(await coCheRef.current.luu())) return;
     setDang(true);
     setLoi("");
     try {
@@ -172,7 +175,8 @@ export default function CauHinhLuong({ teacherId, onDong, onDaLuu }) {
                    onChange={(e) => doi("khau_tru_co_che_phan_tram")(e.target.value.replace(/[^\d.]/g, ""))} />
           </Field>
           {!moi && !nuocNgoai && f.teacher ? (
-            <CoCheLopRieng teacherId={f.teacher} tyLeMacDinh={Number(f.class_revenue_share_percent) || 0}
+            <CoCheLopRieng ref={coCheRef} teacherId={f.teacher} thang={thang} nam={nam}
+                           tyLeMacDinh={Number(f.class_revenue_share_percent) || 0}
                            onDoi={() => setDaDoiCoChe(true)} />
           ) : null}
           {nuocNgoai ? (
