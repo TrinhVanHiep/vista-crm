@@ -39,10 +39,14 @@ export default function PhieuLuong({ duLieu, inDuoc = true }) {
   const caDay = (p.classrooms || []).flatMap((l) => (l.session_attendance || []).map((s) => ({
     ...s,
     lop: l.classroom_name,
+    // Tiền từng ca lấy số backend đã tính (cơ chế riêng của lớp, học phí / % sửa tay ở ca) — tự nhân lại
+    // theo mặc định lớp từng làm dòng ca lệch với tổng (10/12/2026).
     tien: nn ? Number(c.rate_per_session || 0)
+      : s.tien_luong != null ? Number(s.tien_luong)
       : Number(s.payable_student_attendance_count || 0) * Number(l.salary_basis_per_student || 0) * Number(l.teacher_revenue_share_percent || 0) / 100,
-    donGia: l.salary_basis_per_student,
-    chia: l.teacher_revenue_share_percent,
+    donGia: s.don_gia_ap ?? l.salary_basis_per_student,
+    chia: s.ty_le_ap ?? l.teacher_revenue_share_percent,
+    coDinh: s.nguon_tinh === "lop_co_dinh",
   }))).sort((x, y) => String(x.session_date).localeCompare(String(y.session_date)));
   // Xuất PDF = in trang phiếu (trình duyệt: "Lưu dưới dạng PDF"). Đặt tên tài liệu
   // để file PDF lưu ra có tên người + tháng thay vì "Vista CRM".
@@ -154,7 +158,7 @@ export default function PhieuLuong({ duLieu, inDuoc = true }) {
                 <td>{s.lop}</td>
                 <td className="t-center">{nn ? "—" : s.payable_student_attendance_count}</td>
                 <td>{NGUON[s.payable_source] || s.payable_source || ""}</td>
-                <td className="t-right" title={nn ? "Đơn giá 1 ca" : `${s.payable_student_attendance_count} × ${t(s.donGia)} × ${s.chia}%`}>{t(s.tien)}</td>
+                <td className="t-right" title={nn ? "Đơn giá 1 ca" : s.coDinh ? "Cơ chế riêng của lớp: tiền cố định mỗi ca" : `${s.payable_student_attendance_count} × ${t(s.donGia)} × ${s.chia}%`}>{t(s.tien)}</td>
               </tr>
             )) : <tr><td colSpan={5} className="muted" style={{ padding: 12 }}>Chưa có ca dạy nào có báo cáo đã duyệt trong tháng.</td></tr>}
             {caDay.length ? (
