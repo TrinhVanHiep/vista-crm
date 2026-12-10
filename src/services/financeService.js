@@ -38,6 +38,14 @@ export const lapPhaiThuHangLoat = (d) =>
 export const layGiamTru = (p = {}) =>
   apiClient.get("/finances/adjustments/", { params: p }).then((r) => r.data);
 export const taoGiamTru = (d) => apiClient.post("/finances/adjustments/", d).then(lay);
+// Học sinh nghỉ giữa chừng: học phí thực đóng và số trả lại (finances/hoan_phi.py).
+export const layHoanPhi = (student) =>
+  apiClient.get("/finances/receivables/hoan-phi/", { params: { student } }).then(lay);
+export const ghiHoanPhi = (d) => {
+  const fd = new FormData();
+  Object.entries(d || {}).forEach(([k, v]) => { if (v !== undefined && v !== null) fd.append(k, v); });
+  return apiClient.post("/finances/receivables/hoan-phi/", fd).then(lay);
+};
 export const duyetGiamTru = (id) =>
   apiClient.post(`/finances/adjustments/${id}/duyet/`, {}).then(lay);
 export const xoaGiamTru = (id) => apiClient.delete(`/finances/adjustments/${id}/`);

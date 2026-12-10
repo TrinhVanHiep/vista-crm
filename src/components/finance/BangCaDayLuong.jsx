@@ -58,8 +58,12 @@ const BangCaDayLuong = forwardRef(function BangCaDayLuong({ teacherId, thang, na
     const trungDaTra = d.nuoc_ngoai && tinh && khungDaTra.has(khung);
     if (d.nuoc_ngoai && tinh) khungDaTra.add(khung);
     const trungGio = (lopTheoKhung[khung] || []).filter((x) => x.session !== c.session).map((x) => x.lop);
-    const tienLop = coDinh ? (tinh ? coChe.gia_tri : 0) : tienCa(gia, Number(siSo) || 0, tinh, tl);
-    return { ...c, siSo, tinhMoi: tinh, gia, tl, tlMacDinh, coDinh, tayBiBo, trungDaTra, trungGio,
+    // Học phí được khấu trừ (10/12/2026): em giảm X% chỉ tính (100 − X)% lượt. Kế toán gõ lại sĩ số thì
+    // số kế toán là số cuối (máy chủ cũng vậy: nguồn "ke_toan_sua" không trừ).
+    const coGiam = s.si_so == null && c.so_hs_giam > 0;
+    const siSoTinh = coGiam ? c.si_so_quy_doi : Number(siSo) || 0;
+    const tienLop = coDinh ? (tinh ? coChe.gia_tri : 0) : tienCa(gia, siSoTinh, tinh, tl);
+    return { ...c, siSo, coGiam, siSoTinh, tinhMoi: tinh, gia, tl, tlMacDinh, coDinh, tayBiBo, trungDaTra, trungGio,
              tienMoi: trungDaTra ? 0 : tienLop, doi: Object.keys(s).length > 0 };
   });
   const giaLop = Object.fromEntries(d.ca.map((c) => [c.classroom, c.don_gia_mac_dinh]));
@@ -166,6 +170,12 @@ const BangCaDayLuong = forwardRef(function BangCaDayLuong({ teacherId, thang, na
                 <td style={{ padding: 6 }}>
                   <input value={c.siSo} style={{ ...o, width: 52, textAlign: "right" }} title={`Nguồn: ${c.nguon_nhan}`}
                          onChange={(e) => datSua(c.session, "si_so", e.target.value.replace(/[^0-9]/g, ""))} />
+                  {c.coGiam && !c.coDinh && !d.nuoc_ngoai ? (
+                    <div style={{ fontSize: 11.5, color: color.muted }}
+                         title="Học sinh được giảm học phí / học bổng X% chỉ tính (100 − X)% lượt khi nhân lương dạy.">
+                      tính {String(c.siSoTinh).replace(".", ",")} ({c.so_hs_giam} em giảm HP)
+                    </div>
+                  ) : null}
                 </td>
                 <td style={{ padding: 6 }}>
                   <input value={c.coDinh ? "" : sua[c.session]?.don_gia ?? (c.gia_rieng ? String(c.don_gia) : "")}

@@ -171,9 +171,14 @@ export default function PhieuLuong({ duLieu, inDuoc = true }) {
               <tr key={s.session_id}>
                 <td>{ngayVN(s.session_date)}</td>
                 <td>{s.lop}</td>
-                <td className="t-center">{nn ? "—" : s.payable_student_attendance_count}</td>
+                <td className="t-center">{nn ? "—" : s.payable_student_attendance_count}
+                  {!nn && !s.coDinh && s.so_hs_giam > 0 ? (
+                    <div className="muted" style={{ fontSize: 11.5 }} title="Học sinh được giảm học phí / học bổng X% chỉ tính (100 − X)% lượt.">
+                      tính {String(s.si_so_quy_doi).replace(".", ",")} ({s.so_hs_giam} em giảm HP)
+                    </div>
+                  ) : null}</td>
                 <td>{NGUON[s.payable_source] || s.payable_source || ""}</td>
-                <td className="t-right" title={nn ? "Đơn giá 1 ca" : s.coDinh ? "Cơ chế riêng của lớp: tiền cố định mỗi ca" : `${s.payable_student_attendance_count} × ${t(s.donGia)} × ${s.chia}%`}>{t(s.tien)}</td>
+                <td className="t-right" title={nn ? "Đơn giá 1 ca" : s.coDinh ? "Cơ chế riêng của lớp: tiền cố định mỗi ca" : `${s.si_so_quy_doi ?? s.payable_student_attendance_count} × ${t(s.donGia)} × ${s.chia}%`}>{t(s.tien)}</td>
               </tr>
             )) : <tr><td colSpan={5} className="muted" style={{ padding: 12 }}>Chưa có ca dạy nào có báo cáo đã duyệt trong tháng.</td></tr>}
             {caDay.length ? (

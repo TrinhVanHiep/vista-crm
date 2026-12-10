@@ -5,9 +5,10 @@ import { Button, Card, CardHead, Input, NoteStrip, Pill, StatCard, Table } from 
 import { color, radius } from "./v3/theme";
 
 /**
- * Báo cáo kết quả kinh doanh tháng (chủ trung tâm chốt 15/10/2026).
- * Doanh thu = điểm danh thực học × học phí áp dụng từng học sinh + doanh thu khác (nhập tay).
- * Dòng tiền = học phí phụ huynh thực đóng trong tháng. Số do máy chủ tính:
+ * Báo cáo kết quả kinh doanh tháng.
+ * Doanh thu = TIỀN THỰC THU trong tháng (phiếu thu, kể cả em đóng muộn) + doanh thu khác (nhập tay) —
+ * chủ trung tâm chốt 10/12/2026, thay cách 15/10 (điểm danh thực học × học phí từng em, nay chỉ còn là
+ * bảng tham khảo theo lớp). Số do máy chủ tính:
  * giasu_online/finances/bao_cao_kqkd.py.
  */
 
@@ -203,20 +204,27 @@ export default function BaoCaoKqkd({ thang, nam, coTheGhi = true }) {
       <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
         <div style={{ fontSize: 18, fontWeight: 800 }}>Báo cáo kết quả kinh doanh — Tháng {ky}</div>
         {tuFile ? <Pill tone="blue">Số chính thức nhập từ file</Pill>
-          : canKiem || tamTinh ? <Pill tone="amber">Bản tạm — chưa đối soát đủ</Pill> : <Pill tone="green">Đủ số liệu</Pill>}
+          : tamTinh ? <Pill tone="amber">Bản tạm — lương chưa chốt</Pill> : <Pill tone="green">Đủ số liệu</Pill>}
         <Button variant="ghost" icon="doc" onClick={xuat} style={{ marginLeft: "auto" }}>Xuất báo cáo</Button>
       </div>
       {loi ? <NoteStrip>{loi}</NoteStrip> : null}
 
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))", gap: 14 }}>
-        <StatCard label="Doanh thu thực học tháng" value={d(dt.thuc_hoc)} icon="wallet" tone="orange"
-                  note={`Từ điểm danh thực tế · ${dt.so_buoi} buổi, ${dt.luot_hoc} lượt`} small />
+        <StatCard label="Doanh thu tháng (thực thu)" value={d(dt.tong)} icon="wallet" tone="orange"
+                  note={`${dt.so_phieu_thu} phiếu thu ${d(dt.thuc_thu)}${Number(dt.khac) ? ` + thu khác ${d(dt.khac)}` : ""}`} small />
         <StatCard label="Chi phí tháng" value={d(tuFile ? ct.chi_phi : cp.tong)} icon="doc" tone="amber"
                   note={tuFile ? "Số nhập từ file" : tamTinh ? "Lương tạm tính + vận hành" : "Lương đã chốt + vận hành"} small />
         <StatCard label="Kết quả kinh doanh" value={d(ln)} icon="chart" tone={ln >= 0 ? "green" : "red"} valueColor={ln >= 0 ? "green" : "red"}
                   note={tuFile ? `Theo file: doanh thu ${d(ct.doanh_thu)}` : `Tổng doanh thu ${d(dt.tong)}`} small />
         <StatCard label="Tỷ suất" value={(tuFile ? (Number(ct.doanh_thu) ? `${(ln / Number(ct.doanh_thu) * 100).toFixed(1)}%` : "—") : bc.ty_suat != null ? `${bc.ty_suat}%` : "—")} icon="check" tone="blue" note="Lợi nhuận / doanh thu" small />
       </div>
+
+      {!tuFile && !Number(dt.so_phieu_thu) ? (
+        <NoteStrip>
+          <b>Tháng {ky} chưa có phiếu thu nào</b> nên doanh thu đang là 0 đ. Doanh thu tính theo tiền thực thu: kế toán ghi phiếu thu
+          ở Học phí &amp; Công nợ (ngày thu trong tháng) thì số sẽ lên. Giá trị thực học tham khảo của tháng: {d(dt.thuc_hoc)}.
+        </NoteStrip>
+      ) : null}
 
       <Card>
         <div style={{ display: "flex", alignItems: "flex-start", gap: 10, flexWrap: "wrap", padding: "18px 22px 0" }}>
@@ -269,13 +277,14 @@ export default function BaoCaoKqkd({ thang, nam, coTheGhi = true }) {
       </Card>
 
       <NoteStrip>
-        <b>Nguồn doanh thu:</b> Điểm danh thực học × Học phí áp dụng từng học sinh (học phí của em ÷ số buổi khoản đó bao phủ).
+        <b>Nguồn doanh thu:</b> tiền thực thu trong tháng (phiếu thu) + doanh thu khác. Bảng dưới là số <b>tham khảo</b>, không cộng vào
+        doanh thu: Điểm danh thực học × Học phí áp dụng từng học sinh (học phí của em ÷ số buổi khoản đó bao phủ).
         Buổi chưa điểm danh từng em tạm tính theo sĩ số giáo viên báo cáo × giá trung vị của lớp — cột “Đối soát” chỉ ra lớp cần kiểm.
       </NoteStrip>
 
       <Card style={{ paddingBottom: 16 }}>
         <div style={{ display: "flex", alignItems: "center", gap: 10, padding: "18px 22px 10px", flexWrap: "wrap" }}>
-          <div style={{ fontSize: 16, fontWeight: 700 }}>Doanh thu thực học theo {kieu === "lop" ? "lớp" : "chương trình"}</div>
+          <div style={{ fontSize: 16, fontWeight: 700 }}>Giá trị thực học theo {kieu === "lop" ? "lớp" : "chương trình"} (tham khảo)</div>
           {[["lop", "Theo lớp"], ["ct", "Theo chương trình"]].map(([k, n]) => (
             <button key={k} type="button" onClick={() => setKieu(k)}
                     style={{ border: 0, borderRadius: 999, padding: "6px 12px", cursor: "pointer", fontWeight: 600, fontSize: 12.5,
@@ -286,7 +295,7 @@ export default function BaoCaoKqkd({ thang, nam, coTheGhi = true }) {
         <div style={{ padding: "0 22px" }}>
           <Table
             columns={[kieu === "lop" ? "Lớp" : "Chương trình", kieu === "lop" ? "Chương trình" : "Số lớp", "Buổi thực học", "Lượt học thực",
-                      "Doanh thu thực học", "Đối soát", ""]}
+                      "Giá trị thực học", "Đối soát", ""]}
             align={{ 2: "right", 3: "right", 4: "right" }}
             rows={[...hang.map((r) => [
               <b key="l">{r.lop}</b>, r.chuong_trinh, r.so_buoi, r.luot_hoc, <b key="d">{d(r.doanh_thu)}</b>,
@@ -298,7 +307,7 @@ export default function BaoCaoKqkd({ thang, nam, coTheGhi = true }) {
                   {lopMo === r.classroom_id ? "Đóng" : "Chi tiết →"}
                 </button>
               ) : null,
-            ]), [<b key="t">TỔNG DOANH THU THỰC HỌC</b>, "", dt.so_buoi, dt.luot_hoc, <b key="d">{d(dt.thuc_hoc)}</b>, "", ""]]}
+            ]), [<b key="t">TỔNG GIÁ TRỊ THỰC HỌC (THAM KHẢO)</b>, "", dt.so_buoi, dt.luot_hoc, <b key="d">{d(dt.thuc_hoc)}</b>, "", ""]]}
           />
           {lopDangMo ? (
             <div style={{ marginTop: 12, border: "1px solid " + color.border, borderRadius: radius.md, padding: 14, background: color.subtle }}>
@@ -335,7 +344,7 @@ export default function BaoCaoKqkd({ thang, nam, coTheGhi = true }) {
 
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(300px, 1fr))", gap: 16 }}>
         <Card>
-          <CardHead title="Doanh thu khác" sub="Ngoài học phí thực học — kế toán nhập tay" />
+          <CardHead title="Doanh thu khác" sub="Ngoài tiền thu qua phiếu thu — kế toán nhập tay" />
           <div style={{ padding: "6px 22px 18px" }}>
             {dt.khac_dong.length ? dt.khac_dong.map((k) => (
               <Dong key={k.id} nhan={k.noi_dung} phu={[ngayVN(k.ngay), k.nguoi].filter(Boolean).join(" · ")}
@@ -368,7 +377,7 @@ export default function BaoCaoKqkd({ thang, nam, coTheGhi = true }) {
           </div>
         </Card>
         <Card>
-          <CardHead title="Thu – chi tiền trong tháng" sub="Dòng tiền thực, khác với doanh thu" />
+          <CardHead title="Thu – chi tiền trong tháng" sub="Tiền thu = doanh thu thực thu ở trên" />
           <div style={{ padding: "6px 22px 18px" }}>
             <Dong nhan="Tiền thu" phu="Học phí phụ huynh thực đóng trong tháng" so={d(bc.dong_tien.thuc_thu)} />
             <Dong nhan="Tiền chi" phu="Dòng chi trên sổ giao dịch" so={d(bc.dong_tien.thuc_chi)} />
@@ -379,7 +388,7 @@ export default function BaoCaoKqkd({ thang, nam, coTheGhi = true }) {
 
       <div style={{ fontSize: 13, color: color.ink70, display: "flex", gap: 16, flexWrap: "wrap" }}>
         <span>● Trạng thái kỳ: <b>{bc.trang_thai_ky}</b></span>
-        <span>Doanh thu: <b style={{ color: canKiem ? color.amber : color.green }}>{canKiem ? `${canKiem} lớp cần đối soát` : "Khớp"}</b></span>
+        <span>Thực học (tham khảo): <b style={{ color: canKiem ? color.amber : color.green }}>{canKiem ? `${canKiem} lớp cần đối soát` : "Khớp"}</b></span>
         <span>Bảng lương: <b style={{ color: tamTinh ? color.amber : color.green }}>{tamTinh ? "Chưa chốt" : "Đã chốt"}</b></span>
       </div>
     </div>

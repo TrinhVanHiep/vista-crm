@@ -10,6 +10,7 @@ import { listClassroomsAll } from "../../services/calendarService";
 import HopThuTien from "./HopThuTien";
 import NganKeoDangKyHoc from "./NganKeoDangKyHoc";
 import NganKeoHocPhiCaNhan from "./NganKeoHocPhiCaNhan";
+import NganKeoHoanPhi from "./NganKeoHoanPhi";
 import DoiSoatThuTien from "./DoiSoatThuTien";
 import NhapLieu from "./NhapLieu";
 import { color, radius } from "./v3/theme";
@@ -37,6 +38,7 @@ const LOAI_GIAM = [
   ["reserve", "Bảo lưu"],
   ["transfer", "Chuyển kỳ"],
   ["cancel", "Hủy khoản phải thu"],
+  ["withdraw", "Nghỉ giữa chừng"],
 ];
 
 const LOC = [
@@ -72,6 +74,7 @@ export default function HocPhiCongNo({ thang, nam, onNotice, laQuanTri, coTheGhi
   const [dangThu, setDangThu] = useState(null);
   const [moLapHangLoat, setMoLapHangLoat] = useState(false);
   const [dangGiam, setDangGiam] = useState(null);
+  const [dangHoan, setDangHoan] = useState(null); // {student, receivable} — nghỉ giữa chừng / hoàn phí
   const [moNhap, setMoNhap] = useState(false);
   const [moDangKy, setMoDangKy] = useState(false);
   const [moCaNhan, setMoCaNhan] = useState(false);
@@ -125,6 +128,12 @@ export default function HocPhiCongNo({ thang, nam, onNotice, laQuanTri, coTheGhi
     ? Math.round((Number(tong.tong_da_thu) / Number(tong.tong_phai_thu)) * 100)
     : 0;
 
+  // Nghỉ giữa chừng: ai xem được tài chính cũng mở được bảng tính; ghi nhận thì cần quyền ghi.
+  const nutHoan = (r) => (
+    <button type="button" style={{ ...nutLink, color: color.muted }} title="Học sinh nghỉ giữa chừng: xem học phí thực đóng và số trả lại"
+            onClick={() => setDangHoan({ student: r.student, receivable: r.id })}>Nghỉ / hoàn phí</button>
+  );
+
   const hang = ds.map((r) => [
     <div key="hv">
       <div style={{ fontWeight: 700 }}>{r.student_name}</div>
@@ -155,10 +164,14 @@ export default function HocPhiCongNo({ thang, nam, onNotice, laQuanTri, coTheGhi
           <button type="button" style={{ ...nutLink, color: color.muted }}
                   onClick={() => setDangGiam(r)}>Giảm trừ</button>
         ) : null}
+        {r.kind === "tuition" ? nutHoan(r) : null}
       </div>
       )
     ) : (
-      <span style={{ fontSize: 12.5, color: color.faint }}>Đã tất toán</span>
+      <div style={{ display: "flex", gap: 14, justifyContent: "flex-end", alignItems: "center" }}>
+        <span style={{ fontSize: 12.5, color: color.faint }}>Đã tất toán</span>
+        {r.kind === "tuition" ? nutHoan(r) : null}
+      </div>
     ),
   ]);
 
@@ -246,8 +259,8 @@ export default function HocPhiCongNo({ thang, nam, onNotice, laQuanTri, coTheGhi
               người lập và người duyệt — không sửa thẳng số gốc.
               <br />
               <span style={{ opacity: .85 }}>
-                Hoàn tiền mặt cho phụ huynh <strong>chưa làm được trên phần mềm</strong>: hiện phải
-                ghi thành một khoản chi ở “Sổ giao dịch &amp; Đối soát”.
+                Học sinh nghỉ giữa chừng: bấm <strong>“Nghỉ / hoàn phí”</strong> ở dòng học phí của em để xem học phí
+                thực đóng và số trả lại (đã đóng − số buổi đã học × học phí mỗi buổi), rồi ghi nhận.
               </span>
             </NoteStrip>
           </div>
@@ -306,6 +319,8 @@ export default function HocPhiCongNo({ thang, nam, onNotice, laQuanTri, coTheGhi
         onDong={() => setMoLapHangLoat(false)} onXong={xong}
       />
       <NganKeoGiamTru khoan={dangGiam} onDong={() => setDangGiam(null)} onXong={xong} />
+      <NganKeoHoanPhi hocVien={dangHoan?.student} khoanMo={dangHoan?.receivable} coTheGhi={coTheGhi}
+                      onDong={() => setDangHoan(null)} onXong={xong} />
       <NhapLieu
         mo={moNhap} loaiBanDau="phai-thu" thang={thang} nam={nam}
         onDong={() => setMoNhap(false)} onXong={xong}
