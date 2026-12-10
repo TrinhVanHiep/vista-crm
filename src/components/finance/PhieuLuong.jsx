@@ -48,6 +48,8 @@ export default function PhieuLuong({ duLieu, inDuoc = true }) {
     chia: s.ty_le_ap ?? l.teacher_revenue_share_percent,
     coDinh: s.nguon_tinh === "lop_co_dinh",
   }))).sort((x, y) => String(x.session_date).localeCompare(String(y.session_date)));
+  // Học sinh trong file sale đã tính thưởng (10/12/2026) — để người nhận đối chiếu.
+  const dsSale = p.nhap_tay?.sale_danh_sach || [];
   // Xuất PDF = in trang phiếu (trình duyệt: "Lưu dưới dạng PDF"). Đặt tên tài liệu
   // để file PDF lưu ra có tên người + tháng thay vì "Vista CRM".
   const xuatPdf = () => {
@@ -90,6 +92,7 @@ export default function PhieuLuong({ duLieu, inDuoc = true }) {
         {tabBtn("phieu", "Phiếu lương")}
         {tabBtn("cong", `Chấm công (${a.attendance_days || 0} công)`)}
         {tabBtn("ca", `Ca dạy (${caDay.length} ca)`)}
+        {dsSale.length ? tabBtn("sale", `Sale (${dsSale.length} HS)`) : null}
         {inDuoc ? <button type="button" className="btn primary sm no-print" style={{ marginLeft: "auto" }} onClick={xuatPdf}>⬇ Xuất PDF / In</button> : null}
       </div>
 
@@ -103,7 +106,7 @@ export default function PhieuLuong({ duLieu, inDuoc = true }) {
                   phu={nn ? "GV nước ngoài: không có lương cơ bản" : `${d.so_cong}/${d.cong_chuan} công`} />
             <Dong nhan="Lương thực dạy" gia={d.luong_thuc_day} phu={`${caDay.length} ca có báo cáo đã duyệt — xem tab Ca dạy`} />
             <Dong nhan="Thưởng (sale, thi đua, lễ tết)" gia={d.thuong}
-                  phu={c.kpi_bonus_reason || ""} />
+                  phu={[dsSale.length ? `Sale ${dsSale.length} HS — xem tab Sale` : "", c.kpi_bonus_reason || ""].filter(Boolean).join(" · ")} />
             <Dong nhan="Trợ cấp (phụ cấp, trực, khoán QLHS)" gia={d.tro_cap}
                   phu={[Number(c.allowance) ? `Phụ cấp ${t(c.allowance)}` : "", Number(c.duty_salary) ? `Trực ${t(c.duty_salary)}` : "",
                         Number(c.student_management_pay) ? `Khoán QLHS ${t(c.student_management_pay)}` : ""].filter(Boolean).join(" · ")} />
@@ -128,6 +131,18 @@ export default function PhieuLuong({ duLieu, inDuoc = true }) {
           <div><b>NGƯỜI LẬP BIỂU</b><div style={{ fontSize: 11.5, color: "#8a7a66" }}>(Ký, họ tên)</div></div>
           <div><b>NGƯỜI NHẬN</b><div style={{ fontSize: 11.5, color: "#8a7a66" }}>(Ký, họ tên)</div></div>
         </div>
+      ) : null}
+
+      {tab === "sale" ? (
+        <table className="tbl" style={{ width: "100%", fontSize: 13 }}>
+          <thead><tr><th style={{ width: 50 }}>STT</th><th>Học sinh trong file sale</th></tr></thead>
+          <tbody>
+            {dsSale.map((ten, i) => <tr key={i}><td>{i + 1}</td><td>{ten}</td></tr>)}
+            <tr><td colSpan={2} style={{ fontWeight: 800 }}>
+              {dsSale.length} học sinh{Number(c.sale_commission) ? ` — thưởng sale ${t(c.sale_commission)} đ` : ""}
+            </td></tr>
+          </tbody>
+        </table>
       ) : null}
 
       {tab === "cong" ? (

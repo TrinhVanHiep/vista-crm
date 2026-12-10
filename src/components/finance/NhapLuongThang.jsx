@@ -85,7 +85,7 @@ export default function NhapLuongThang({ thang, nam, onNotice }) {
       const { data } = await apiClient.post("/payroll/nhap-sale/", fd, { headers: { "Content-Type": "multipart/form-data" } });
       if (ghi) {
         setSale(null);
-        onNotice?.(`Đã nhập file sale T${thang}/${nam}: ${data.ds.map((x) => `${x.ten} ${x.so_hs} HS`).join(", ")}.`);
+        onNotice?.(`${data.chi_danh_sach ? "Đã bổ sung danh sách sale" : "Đã nhập file sale"} T${thang}/${nam}: ${data.ds.map((x) => `${x.ten} ${x.so_hs} HS`).join(", ")}.`);
         setTaiLai((v) => v + 1);
       } else setSale({ tep, kq: data });
     } catch (e) {
@@ -104,17 +104,17 @@ export default function NhapLuongThang({ thang, nam, onNotice }) {
         <span style={{ fontSize: 12.5, color: color.muted }}>
           QLCS và QLĐT nhập công · trực · sale (hoặc file sale); ca dạy lấy từ sổ điểm danh chuẩn. Ô trống = lấy từ file chấm công / cấu hình.
         </span>
-        {duoc.has("sale") && !khoa ? (
+        {duoc.has("sale") ? (
           <>
             <input ref={oSale} type="file" accept=".xlsx" hidden onChange={(e) => e.target.files[0] && guiSale(e.target.files[0], false)} />
             <button type="button" onClick={() => oSale.current?.click()}
                     style={{ marginLeft: "auto", border: "1px solid " + color.borderStrong, background: "#fff", borderRadius: 8, padding: "5px 10px", cursor: "pointer", fontSize: 12.5 }}>
-              ⬆ Nhập file sale
+              {khoa ? "⬆ Bổ sung danh sách sale" : "⬆ Nhập file sale"}
             </button>
           </>
         ) : null}
         <button type="button" onClick={() => setMo((v) => !v)}
-                style={{ marginLeft: duoc.has("sale") && !khoa ? 0 : "auto", border: 0, background: "none", color: color.orange, fontWeight: 700, cursor: "pointer" }}>
+                style={{ marginLeft: duoc.has("sale") ? 0 : "auto", border: 0, background: "none", color: color.orange, fontWeight: 700, cursor: "pointer" }}>
           {mo ? "Thu gọn" : "Mở"}
         </button>
       </div>
@@ -131,7 +131,7 @@ export default function NhapLuongThang({ thang, nam, onNotice }) {
           <div style={{ display: "flex", gap: 8 }}>
             <button type="button" disabled={!!sale.kq.khong_ghep.length} onClick={() => guiSale(sale.tep, true)}
                     style={{ border: 0, borderRadius: 8, padding: "5px 12px", background: color.orange, color: "#fff", fontWeight: 700, cursor: "pointer" }}>
-              Ghi thưởng sale
+              {sale.kq.chi_danh_sach ? "Lưu danh sách (không đổi tiền)" : "Ghi thưởng sale"}
             </button>
             <button type="button" onClick={() => setSale(null)}
                     style={{ border: "1px solid " + color.borderStrong, borderRadius: 8, padding: "5px 12px", background: "#fff", cursor: "pointer" }}>Huỷ</button>
@@ -178,6 +178,9 @@ export default function NhapLuongThang({ thang, nam, onNotice }) {
                                        tay={r.thuong_sale_tay} onChange={(v) => dat(r, "thuong_sale", v)} />
                         : <span style={{ color: color.faint }}>—</span>}
                       {co("sale") && !r.thuong_sale_tay ? <div style={{ fontSize: 11, color: color.faint }}>cấu hình: {tien(r.thuong_sale)}</div> : null}
+                      {r.sale_danh_sach?.length ? (
+                        <div style={{ fontSize: 11, color: color.muted }} title={r.sale_danh_sach.join("\n")}>{r.sale_danh_sach.length} HS trong file sale</div>
+                      ) : null}
                     </td>
                     <td style={{ padding: "8px" }}>
                       {co("ca_day") ? (

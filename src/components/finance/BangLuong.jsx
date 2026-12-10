@@ -342,7 +342,7 @@ export default function BangLuong({ thang, nam, coTheGhi = false, coSuaLuong = f
       </div>,
       <div key="th" title={c.kpi_bonus_reason || ""}>
         <Num>{tien(thuong)}</Num>
-        {phu([Number(c.sale_commission) ? `Sale ${rutGonM(c.sale_commission)}` : "",
+        {phu([Number(c.sale_commission) ? `Sale ${rutGonM(c.sale_commission)}${x.nhap_tay?.sale_danh_sach?.length ? ` (${x.nhap_tay.sale_danh_sach.length} HS)` : ""}` : "",
               Number(c.monthly_bonus) ? `Thi đua ${rutGonM(c.monthly_bonus)}` : c.kpi_score != null ? `Thi đua ${c.kpi_score} đ${c.kpi_status !== "approved" ? " (chưa duyệt)" : ""}` : ""]
           .filter(Boolean).join(" · "))}
       </div>,
