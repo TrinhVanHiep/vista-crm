@@ -957,5 +957,21 @@
  "Tiền thu = doanh thu thực thu ở trên": "Cash in = collected revenue above",
  "Trả lại học sinh": "Refund to student",
  "TỔNG GIÁ TRỊ THỰC HỌC (THAM KHẢO)": "TOTAL ATTENDED VALUE (REFERENCE)",
- "Ảnh minh chứng trả tiền": "Refund proof image"
+ "Ảnh minh chứng trả tiền": "Refund proof image",
+ "Thu chi & Khoản chi": "Cash book & Expenses",
+ "Ghi khoản thu khác": "Record other income",
+ "Lập khoản thu cho học sinh": "Create a charge for a student",
+ "Tổng thu khác đã vào quỹ": "Total other income received",
+ "Các lượt thu khác trong tháng": "Other income this month",
+ "Doanh thu khác nhập tay": "Other revenue (manual)",
+ "Tổng doanh thu khác nhập tay": "Total manual other revenue",
+ "Tháng này chưa có khoản thu nào ngoài học phí.": "No income other than tuition this month.",
+ "Các nút ở màn này dùng để làm gì?": "What do the buttons on this screen do?",
+ "Xuất báo cáo Excel": "Export report (Excel)",
+ "Tải file mẫu số liệu": "Download figures template",
+ "Nhập số liệu chính thức (Excel)": "Import official figures (Excel)",
+ "Mở lại kỳ (ghi lý do)": "Reopen period (reason required)",
+ "Ghi khoản thu": "Record income",
+ "Ngày thu": "Date received",
+ "Tiền vào quỹ / tài khoản": "Deposit to fund / account"
 }

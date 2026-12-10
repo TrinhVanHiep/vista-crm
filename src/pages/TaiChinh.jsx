@@ -4,15 +4,14 @@ import { useAuth } from "../auth/AuthProvider";
 import { ROUTE_PERMISSIONS } from "../auth/permissions";
 import DoiSoatThuChi from "../components/finance/DoiSoatThuChi";
 import DongSo from "../components/finance/DongSo";
+import ThuKhac from "../components/finance/ThuKhac";
 import BaoCaoKqkd from "../components/finance/BaoCaoKqkd";
 import BangLuong from "../components/finance/BangLuong";
 import HocPhiCongNo from "../components/finance/HocPhiCongNo";
 import SoGiaoDich from "../components/finance/SoGiaoDich";
 import TongQuanTaiChinh from "../components/finance/TongQuanTaiChinh";
 import "../styles/finance.css";
-import { loiApi, taiPhieuKhaoSat } from "../services/financeService";
-import { Button, Card, NoteStrip } from "../components/finance/v3/ui";
-import { color as mau, radius } from "../components/finance/v3/theme";
+import { color as mau } from "../components/finance/v3/theme";
 import { Page, PageHeader } from "../ui";
 
 /**
@@ -27,9 +26,9 @@ import { Page, PageHeader } from "../ui";
 const PHAN_HE = [
   ["overview", "Tổng quan"],
   ["tuition", "Học phí & Công nợ"],
-  ["doi-soat", "Đối soát thu chi"],
+  // 10/12/2026 chủ TT: gộp "Đối soát thu chi" + "Khoản chi" thành một tab (khoản chi vốn ghi ở đây).
+  ["doi-soat", "Thu chi & Khoản chi"],
   ["income", "Thu khác"],
-  ["expense", "Khoản chi"],
   ["ledger", "Sổ giao dịch & Đối soát"],
   ["payroll", "Bảng lương"],
   ["report", "Báo cáo & Đóng sổ"],
@@ -52,7 +51,7 @@ export default function TaiChinh() {
     ma === "overview" ? xemTongQuan : coQuyenTaiChinh
   ));
   const [thamSo, setThamSo] = useSearchParams();
-  const tabUrl = thamSo.get("tab");
+  const tabUrl = thamSo.get("tab") === "expense" ? "doi-soat" : thamSo.get("tab"); // link cũ ?tab=expense
   const tab = phanHe.some(([ma]) => ma === tabUrl) ? tabUrl : (phanHe[0]?.[0] || "overview");
   const setTab = (ma) => setThamSo(ma === phanHe[0]?.[0] ? {} : { tab: ma }, { replace: true });
   // ?thang=&nam= trên đường dẫn (vd. từ popup "chờ chuyển lương T9") mở đúng kỳ (16/10/2026).
@@ -160,6 +159,26 @@ export default function TaiChinh() {
 
       {tab === "report" ? (
         <>
+          {/* 10/12/2026 chủ TT: làm rõ từng nút của màn này. */}
+          <details style={{ background: "#fff", border: "1px solid " + mau.border, borderRadius: 12, padding: "12px 16px",
+                            marginBottom: 16, fontSize: 13.5, lineHeight: 1.65 }}>
+            <summary style={{ cursor: "pointer", fontWeight: 700 }}>Các nút ở màn này dùng để làm gì?</summary>
+            <ul style={{ margin: "10px 0 2px", paddingLeft: 20 }}>
+              {xemTongQuan ? (
+                <>
+                  <li><b>Xuất báo cáo Excel</b> — tải báo cáo kết quả kinh doanh của tháng đang chọn. Chỉ tải file, không đổi dữ liệu.</li>
+                  <li><b>Tải file mẫu số liệu</b> / <b>Nhập số liệu chính thức (Excel)</b> — khi kế toán có số doanh thu, chi phí chính thức
+                    của tháng thì điền vào file mẫu rồi nhập lên; tháng nào có trong file sẽ dùng số file thay số hệ thống tự tính
+                    (trên biểu đồ có dấu *). Hệ thống cho xem trước rồi mới ghi.</li>
+                  <li><b>Chi tiết →</b> (ở từng lớp) — xem từng buổi học, từng em có mặt của lớp đó trong tháng.</li>
+                  <li><b>Thêm</b> (ô Doanh thu khác) — cộng một dòng doanh thu nhập tay vào tháng; dấu <b>✕</b> để xoá dòng nhập nhầm.</li>
+                </>
+              ) : null}
+              <li><b>Đóng sổ — khoá kỳ</b> — khoá tháng sau khi đã đối soát xong: không ghi, sửa, xoá thu chi của tháng đó nữa.
+                Nút chỉ bấm được khi mục “Điều kiện đóng sổ” báo đủ; chỉ tầng quản trị thấy nút.</li>
+              <li><b>Mở lại kỳ (ghi lý do)</b> — mở khoá một tháng đã đóng để sửa; bắt buộc ghi lý do và được lưu ở “Nhật ký thao tác”.</li>
+            </ul>
+          </details>
           {xemTongQuan ? <BaoCaoKqkd thang={thang} nam={nam} /> : null}
           <DongSo
             thang={thang} nam={nam} laQuanTri={laQuanTri} coTheGhi={coTheGhi}
@@ -175,38 +194,7 @@ export default function TaiChinh() {
       ) : null}
 
       {tab === "income" ? (
-        <ChuaDung
-          ten="Thu khác"
-          mo="Khảo thí, giáo trình, đồng phục và các khoản thu ngoài học phí."
-          gom={[
-            "Danh mục khoản thu khác, lập phiếu thu theo danh mục.",
-            "Phiếu thu vẫn sinh giao dịch trong sổ và đi qua đối soát như thu học phí.",
-          ]}
-          canThem={[
-            "Trung tâm thu những khoản gì ngoài học phí, mức thu bao nhiêu.",
-            "Khoản nào thu mỗi kỳ, khoản nào thu một lần.",
-          ]}
-          tam="khoản thu ngoài học phí ghi thẳng ở phân hệ “Sổ giao dịch & Đối soát” bằng nút Ghi giao dịch."
-        />
-      ) : null}
-
-      {tab === "expense" ? (
-        <ChuaDung
-          ten="Khoản chi"
-          mo="Đề nghị chi → kiểm tra ngân sách → phê duyệt → ghi nhận phải trả → thanh toán."
-          gom={[
-            "Đề nghị chi kèm chứng từ và luồng phê duyệt nhiều cấp.",
-            "Tách rõ chi phí phát sinh / đã thanh toán / còn phải trả.",
-            "Nhà cung cấp, tạm ứng và hoàn ứng.",
-          ]}
-          canThem={[
-            "Mức tiền nào thì ai được duyệt — đây là thứ quan trọng nhất.",
-            "Chi gấp có được chi trước duyệt sau không, đến mức nào.",
-            "Người ghi nhận đã thanh toán có được là chính người duyệt không.",
-            "Danh sách nhà cung cấp thường chi.",
-          ]}
-          tam="khoản chi kèm loại chi và ảnh minh chứng ghi ở phân hệ “Đối soát thu chi” (nút Ghi khoản chi), hoặc nhập hàng loạt bằng file Excel khoản chi."
-        />
+        <ThuKhac thang={thang} nam={nam} coTheGhi={coTheGhi} onNotice={setThongBao} />
       ) : null}
 
       {tab === "payroll" ? (
@@ -215,94 +203,5 @@ export default function TaiChinh() {
       ) : null}
       </div>
     </Page>
-  );
-}
-
-/**
- * Phân hệ chưa dựng.
- *
- * Nói thẳng là chưa có và chỉ ra chỗ làm tạm, thay vì bày dữ liệu giả cho đẹp
- * màn hình — dữ liệu giả trong màn tài chính là thứ nguy hiểm nhất, vì người
- * xem không có cách nào biết con số nào thật.
- */
-function ChuaDung({ ten, mo, gom, tam, canThem }) {
-  const [dangTai, setDangTai] = useState(false);
-  const [loi, setLoi] = useState("");
-
-  const tai = async () => {
-    setLoi("");
-    setDangTai(true);
-    try {
-      await taiPhieuKhaoSat();
-    } catch (e) {
-      setLoi(loiApi(e, "Không tải được phiếu."));
-    } finally {
-      setDangTai(false);
-    }
-  };
-
-  return (
-    <Card style={{ padding: "28px 30px" }}>
-      <div style={{ maxWidth: 760 }}>
-        <div style={{ fontSize: 19, fontWeight: 800, letterSpacing: "-0.3px" }}>
-          {ten} — chưa dựng xong
-        </div>
-        <p style={{ fontSize: 13.5, color: mau.muted, lineHeight: 1.65, margin: "8px 0 0" }}>
-          {mo}
-        </p>
-
-        <div style={{ fontSize: 13, fontWeight: 700, margin: "22px 0 8px" }}>
-          Khi dựng xong sẽ có
-        </div>
-        <ul style={{
-          margin: 0, paddingLeft: 20, fontSize: 13.5, color: mau.ink70, lineHeight: 1.75,
-        }}>
-          {gom.map((g) => <li key={g}>{g}</li>)}
-        </ul>
-
-        {canThem ? (
-          <>
-            <div style={{ fontSize: 13, fontWeight: 700, margin: "22px 0 8px" }}>
-              Đang chờ trung tâm quyết
-            </div>
-            <ul style={{
-              margin: 0, paddingLeft: 20, fontSize: 13.5, color: mau.ink70, lineHeight: 1.75,
-            }}>
-              {canThem.map((g) => <li key={g}>{g}</li>)}
-            </ul>
-          </>
-        ) : null}
-
-        <div style={{ marginTop: 22 }}>
-          <NoteStrip>
-            Phân hệ này cần <strong>luật vận hành</strong> của trung tâm chứ không chỉ cần số
-            liệu — không ai ngoài trung tâm trả lời được. Tải phiếu dưới đây, ngồi với kế toán
-            điền một lượt là dựng được.
-          </NoteStrip>
-        </div>
-
-        {loi ? (
-          <div style={{
-            background: mau.redSoft, color: mau.red, borderRadius: radius.md,
-            padding: "11px 13px", fontSize: 13, marginTop: 14,
-          }}>{loi}</div>
-        ) : null}
-
-        <div style={{ marginTop: 16, display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap" }}>
-          <Button icon="doc" onClick={tai} disabled={dangTai}>
-            {dangTai ? "Đang tạo phiếu..." : "Tải phiếu thu thập thông tin"}
-          </Button>
-          <span style={{ fontSize: 12, color: mau.faint }}>
-            Excel 8 sheet, đã điền sẵn giáo viên và lớp của trung tâm.
-          </span>
-        </div>
-
-        {tam ? (
-          <p style={{ fontSize: 13, color: mau.muted, lineHeight: 1.65, marginTop: 20 }}>
-            <strong style={{ color: mau.ink }}>Trong lúc chờ:</strong> {tam}
-          </p>
-        ) : null}
-      </div>
-    </Card>
   );
 }

@@ -289,6 +289,20 @@ export default function DoiSoatThuChi({ thang, nam, coTheGhi, laQuanTri, onNotic
   }, [tu, den]);
   useEffect(() => { tai(); }, [tai]);
 
+  // Khoản chi CẢ THÁNG theo loại (10/12/2026): số này vào "Chi phí" của báo cáo tài chính tháng, không
+  // phụ thuộc khoảng ngày đang lọc ở trên. Dòng chi lương không cộng vào chi phí vận hành vì lương đã
+  // lấy từ bảng lương — cùng luật với finances/bao_cao_kqkd.py::_la_chi_luong.
+  const [chiThang, setChiThang] = useState(null);
+  const taiChiThang = useCallback(() => {
+    apiClient.get(URL_API, { params: { tu: dauThang, den: cuoiThang } })
+      .then(({ data }) => setChiThang(data)).catch(() => setChiThang(null));
+  }, [dauThang, cuoiThang]);
+  useEffect(() => { taiChiThang(); }, [taiChiThang, bc]);
+  const laLuong = (x) => /lương|luong/i.test(`${x.loai_ten}: ${x.noi_dung}`);
+  const dongChiThang = (chiThang?.theo_ngay || []).flatMap((n) => n.chi);
+  const chiLuong = dongChiThang.filter(laLuong).reduce((s, x) => s + Number(x.so_tien || 0), 0);
+  const chiVanHanh = dongChiThang.filter((x) => !laLuong(x)).reduce((s, x) => s + Number(x.so_tien || 0), 0);
+
   const xuat = async () => {
     try {
       const r = await apiClient.get(`${URL_API}xuat/`, { params: { tu, den }, responseType: "blob", timeout: 60000 });
@@ -361,6 +375,36 @@ export default function DoiSoatThuChi({ thang, nam, coTheGhi, laQuanTri, onNotic
         </Card>
       ) : null}
 
+      {chiThang ? (
+        <Card style={{ padding: "16px 18px" }}>
+          <div style={{ display: "flex", flexWrap: "wrap", gap: 10, justifyContent: "space-between", alignItems: "baseline" }}>
+            <div style={{ fontSize: 15.5, fontWeight: 800 }}>Khoản chi tháng {String(thang).padStart(2, "0")}/{nam} theo loại</div>
+            <div style={{ fontSize: 13, color: color.ink70 }}>
+              {chiThang.tong.so_dong_chi} khoản · Tổng chi <b style={{ color: color.red }}>{dd(chiThang.tong.chi)}</b>
+            </div>
+          </div>
+          {chiThang.tong.chi_theo_loai.length ? (
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(170px, 1fr))", gap: 10, marginTop: 12 }}>
+              {chiThang.tong.chi_theo_loai.map((x) => (
+                <div key={x.ten} style={{ background: color.subtle, borderRadius: radius.md, padding: "10px 12px" }}>
+                  <div style={{ fontSize: 12, color: color.muted }}>{x.ten}</div>
+                  <div style={{ fontSize: 16, fontWeight: 700, marginTop: 3 }}>{dd(x.so_tien)}</div>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <div style={{ fontSize: 13, color: color.muted, marginTop: 10 }}>
+              Tháng này chưa ghi khoản chi nào{coTheGhi ? " — bấm “Ghi khoản chi” ở trên." : "."}
+            </div>
+          )}
+          <div style={{ fontSize: 12.5, color: color.ink70, marginTop: 12, lineHeight: 1.6 }}>
+            Vào báo cáo tài chính tháng (tab Báo cáo &amp; Đóng sổ): <b>chi phí vận hành {dd(chiVanHanh)}</b>
+            {chiLuong ? <> · chi lương trên sổ {dd(chiLuong)} không cộng thêm vì chi phí lương lấy từ bảng lương</> : null}.
+            Khoản chi tính vào tháng theo <b>ngày chi</b>.
+          </div>
+        </Card>
+      ) : null}
+
       {dangTai && !bc ? <div style={{ color: color.muted, fontSize: 13 }}>Đang tải…</div> : null}
       {bc && !bc.theo_ngay.length ? (
         <Card style={{ padding: 24, textAlign: "center", color: color.muted, fontSize: 13.5 }}>
@@ -395,6 +439,7 @@ export default function DoiSoatThuChi({ thang, nam, coTheGhi, laQuanTri, onNotic
       ))}
 
       <NoteStrip>
+        Tab này gồm cả sổ thu chi theo ngày và toàn bộ <b>khoản chi</b> (trước đây tách ở tab “Khoản chi”).
         Phần thu lấy từ các lần “Ghi nhận thu” ở tab Học phí &amp; Công nợ, tiền tự chia theo loại khoản (Học phí, Quỹ lớp,
         Apps, Tài liệu, Cọc). Lần thu nào chưa gán vào khoản nào hiện ở cột “Chưa phân bổ”. Ảnh minh chứng gắn lúc ghi nhận thu.
       </NoteStrip>

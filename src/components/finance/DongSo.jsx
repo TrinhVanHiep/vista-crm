@@ -155,18 +155,23 @@ export default function DongSo({ thang, nam, onNotice, laQuanTri, coTheGhi = tru
                   <>
                     <Badge tone="green">Kỳ đã khóa — không ghi thêm giao dịch được</Badge>
                     {laQuanTri ? (
-                      <Button onClick={moLai} loading={dangXuLy}>Mở lại kỳ</Button>
+                      <Button onClick={moLai} loading={dangXuLy}
+                              title="Mở khoá kỳ này để sửa / ghi bổ sung. Phải ghi lý do, lưu vào nhật ký thao tác.">Mở lại kỳ (ghi lý do)</Button>
                     ) : null}
                   </>
                 ) : laQuanTri ? (
                   <Button variant="primary" onClick={khoa} loading={dangXuLy} disabled={!duDieuKien}>
-                    {duDieuKien ? "Đóng sổ kỳ này" : "Chưa đủ điều kiện đóng sổ"}
+                    {duDieuKien ? `Đóng sổ — khoá kỳ ${String(thang).padStart(2, "0")}/${nam}` : "Chưa đủ điều kiện đóng sổ"}
                   </Button>
                 ) : (
                   <span className="fin-mo" style={{ fontSize: 13 }}>
                     Việc đóng sổ do tầng quản trị thực hiện.
                   </span>
                 )}
+              </div>
+              <div className="fin-mo" style={{ fontSize: 12.5, marginTop: 10, lineHeight: 1.6 }}>
+                Đóng sổ = khoá tháng: sau khi khoá không ghi, sửa, xoá được phiếu thu, khoản chi, khoản phải thu và
+                giảm trừ của tháng đó nữa. Số liệu đã có vẫn xem và xuất bình thường. Cần sửa thì quản trị bấm “Mở lại kỳ”.
               </div>
             </>
           )}

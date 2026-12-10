@@ -205,13 +205,14 @@ export default function BaoCaoKqkd({ thang, nam, coTheGhi = true }) {
         <div style={{ fontSize: 18, fontWeight: 800 }}>Báo cáo kết quả kinh doanh — Tháng {ky}</div>
         {tuFile ? <Pill tone="blue">Số chính thức nhập từ file</Pill>
           : tamTinh ? <Pill tone="amber">Bản tạm — lương chưa chốt</Pill> : <Pill tone="green">Đủ số liệu</Pill>}
-        <Button variant="ghost" icon="doc" onClick={xuat} style={{ marginLeft: "auto" }}>Xuất báo cáo</Button>
+        <Button variant="ghost" icon="doc" onClick={xuat} style={{ marginLeft: "auto" }}
+                title={`Tải file Excel báo cáo kết quả kinh doanh tháng ${ky} (tổng hợp + theo lớp). Không thay đổi dữ liệu.`}>Xuất báo cáo Excel</Button>
       </div>
       {loi ? <NoteStrip>{loi}</NoteStrip> : null}
 
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))", gap: 14 }}>
         <StatCard label="Doanh thu tháng (thực thu)" value={d(dt.tong)} icon="wallet" tone="orange"
-                  note={`${dt.so_phieu_thu} phiếu thu ${d(dt.thuc_thu)}${Number(dt.khac) ? ` + thu khác ${d(dt.khac)}` : ""}`} small />
+                  note={`${dt.so_phieu_thu} phiếu thu${Number(dt.thu_so_tay) ? ` + thu ghi sổ ${d(dt.thu_so_tay)}` : ""}${Number(dt.khac) ? ` + doanh thu khác ${d(dt.khac)}` : ""}`} small />
         <StatCard label="Chi phí tháng" value={d(tuFile ? ct.chi_phi : cp.tong)} icon="doc" tone="amber"
                   note={tuFile ? "Số nhập từ file" : tamTinh ? "Lương tạm tính + vận hành" : "Lương đã chốt + vận hành"} small />
         <StatCard label="Kết quả kinh doanh" value={d(ln)} icon="chart" tone={ln >= 0 ? "green" : "red"} valueColor={ln >= 0 ? "green" : "red"}
@@ -219,7 +220,7 @@ export default function BaoCaoKqkd({ thang, nam, coTheGhi = true }) {
         <StatCard label="Tỷ suất" value={(tuFile ? (Number(ct.doanh_thu) ? `${(ln / Number(ct.doanh_thu) * 100).toFixed(1)}%` : "—") : bc.ty_suat != null ? `${bc.ty_suat}%` : "—")} icon="check" tone="blue" note="Lợi nhuận / doanh thu" small />
       </div>
 
-      {!tuFile && !Number(dt.so_phieu_thu) ? (
+      {!tuFile && !Number(dt.thuc_thu) ? (
         <NoteStrip>
           <b>Tháng {ky} chưa có phiếu thu nào</b> nên doanh thu đang là 0 đ. Doanh thu tính theo tiền thực thu: kế toán ghi phiếu thu
           ở Học phí &amp; Công nợ (ngày thu trong tháng) thì số sẽ lên. Giá trị thực học tham khảo của tháng: {d(dt.thuc_hoc)}.
@@ -234,10 +235,12 @@ export default function BaoCaoKqkd({ thang, nam, coTheGhi = true }) {
           </div>
           {coTheGhi ? (
             <>
-              <Button variant="ghost" icon="doc" onClick={taiMau}>Tải file mẫu</Button>
+              <Button variant="ghost" icon="doc" onClick={taiMau}
+                      title="Tải file Excel mẫu để điền doanh thu / chi phí chính thức từng tháng của năm">Tải file mẫu số liệu</Button>
               <label style={{ display: "inline-flex", alignItems: "center", gap: 6, padding: "9px 14px", borderRadius: radius.md, cursor: "pointer",
-                              background: color.orange, color: "#fff", fontWeight: 700, fontSize: 13 }}>
-                Nhập file số liệu
+                              background: color.orange, color: "#fff", fontWeight: 700, fontSize: 13 }}
+                     title="Nhập số doanh thu / chi phí CHÍNH THỨC của kế toán từ file mẫu: tháng có trong file sẽ dùng số file thay số hệ thống tự tính. Xem trước rồi mới ghi.">
+                Nhập số liệu chính thức (Excel)
                 <input type="file" accept=".xlsx" style={{ display: "none" }}
                        onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) guiFile(f, true); }} />
               </label>
@@ -258,7 +261,8 @@ export default function BaoCaoKqkd({ thang, nam, coTheGhi = true }) {
                   ))}
                 </div>
                 <div style={{ display: "flex", gap: 8 }}>
-                  <Button onClick={() => guiFile(nhap.tep, false)}>Ghi {nhap.thu.hop_le} tháng vào hệ thống</Button>
+                  <Button onClick={() => guiFile(nhap.tep, false)}
+                          title="Lưu số trong file làm số chính thức của các tháng này (ghi đè số đã nhập trước đó)">Ghi {nhap.thu.hop_le} tháng vào hệ thống</Button>
                   <Button variant="ghost" onClick={() => setNhap(null)}>Huỷ</Button>
                 </div>
               </>
@@ -277,7 +281,7 @@ export default function BaoCaoKqkd({ thang, nam, coTheGhi = true }) {
       </Card>
 
       <NoteStrip>
-        <b>Nguồn doanh thu:</b> tiền thực thu trong tháng (phiếu thu) + doanh thu khác. Bảng dưới là số <b>tham khảo</b>, không cộng vào
+        <b>Nguồn doanh thu:</b> tiền thực thu trong tháng (phiếu thu + khoản thu khác ghi trên sổ) + doanh thu khác nhập tay. Bảng dưới là số <b>tham khảo</b>, không cộng vào
         doanh thu: Điểm danh thực học × Học phí áp dụng từng học sinh (học phí của em ÷ số buổi khoản đó bao phủ).
         Buổi chưa điểm danh từng em tạm tính theo sĩ số giáo viên báo cáo × giá trung vị của lớp — cột “Đối soát” chỉ ra lớp cần kiểm.
       </NoteStrip>
