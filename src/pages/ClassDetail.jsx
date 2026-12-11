@@ -1,3 +1,4 @@
+import { vaiLoc } from "../utils/caiDat";
 import { useEffect, useMemo, useState } from "react";
 import { useParams, useLocation, useNavigate, useOutletContext, Link } from "react-router-dom";
 import { taiBangDiemLop, listStudents, listClassroomsAll, listStudentScores, listMonthlyScorecards, listEvaluationItems, getTuitionSummary, listAttendanceSummary, listTeachingSessions } from "../services/calendarService";
@@ -166,7 +167,8 @@ export default function ClassDetail() {
   const location = useLocation();
   const navigate = useNavigate();
   const { role } = useAuth();
-  const isTeacher = role === "teacher";
+  // Vai tự tạo “Chỉ lớp mình dạy” được coi như giáo viên ở đây (11/12/2026).
+  const isTeacher = vaiLoc(role) === "teacher";
   // Tháng/năm đang chọn trên header — dùng làm kỳ mặc định của bảng điểm.
   const scope = useOutletContext() || {};
 

@@ -1,3 +1,4 @@
+import { duocPhep } from "../utils/caiDat";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
 import {
@@ -121,8 +122,10 @@ export default function StudentProfile() {
   // Học phí lấy từ Tài chính (khoản phải thu) — 14/10/2026: trước đọc bảng học phí cũ
   // (đã bỏ, rỗng) nên hồ sơ luôn báo "Chưa nối được bản ghi học phí".
   const { role, user } = useAuth();
-  const xemHocPhi = ROUTE_PERMISSIONS.finance.includes(role);
-  const ghiThuDuoc = ROUTE_PERMISSIONS.financeWrite.includes(role) || Boolean(user?.quyen_thu_hoc_phi);
+  // 11/12/2026 — theo đúng hàng “Học phí & công nợ” của bảng quyền (trước dùng chung cờ của cả ba phân hệ tiền).
+  const xemHocPhi = duocPhep(role, "hoc_phi", "xem", ROUTE_PERMISSIONS.finance) || Boolean(user?.quyen_ghi_tai_chinh);
+  const ghiThuDuoc = duocPhep(role, "hoc_phi", "them", ROUTE_PERMISSIONS.financeWrite)
+    || Boolean(user?.quyen_thu_hoc_phi) || Boolean(user?.quyen_ghi_tai_chinh);
   const [dangTai, setDangTai] = useState(true);
   const [loi, setLoi] = useState("");
   const [thongBao, setThongBao] = useState("");

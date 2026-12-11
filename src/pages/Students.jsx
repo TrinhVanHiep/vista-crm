@@ -1,5 +1,5 @@
 import BulkImportModal from "../components/bulk/BulkImportModal";
-import { duocPhep } from "../utils/caiDat";
+import { duocPhep, vaiLoc } from "../utils/caiDat";
 import DanhSachHocVien from "../components/students/DanhSachHocVien";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
@@ -361,7 +361,7 @@ function Students() {
         const [all, classAll, ctrs, cards, rawScores, tongQuan, viec] = await Promise.all([
           listStudents({ dang_hoc: true, page_size: 1 }),
           // Giáo viên: chỉ lớp mình phụ trách (05/11/2026).
-          listClassroomsAll(role === "teacher" ? { mine: 1 } : {}).catch(() => []),
+          listClassroomsAll(vaiLoc(role) === "teacher" ? { mine: 1 } : {}).catch(() => []),
           listCentersAll().catch(() => []),
           // 1000 chứ không phải 100: một tháng có cỡ 20 em x 23 lớp phiếu.
           listMonthlyScorecards({ month: thang, year: nam, page_size: 1000 }).catch(() => ({ results: [] })),
@@ -661,7 +661,7 @@ function Students() {
           {tab === "ds" ? (
             <DanhSachHocVien
               lops={classes}
-              coQuyenChoNghi={["superadmin", "admin", "center_manager", "training_manager"].includes(role)}
+              coQuyenChoNghi={duocPhep(role, "hoc_sinh", "xoa")}
               onNotice={setNotice}
             />
           ) : (

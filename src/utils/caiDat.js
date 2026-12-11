@@ -137,6 +137,15 @@ const ROUTE_HON_HOP = {
 const ROUTE_GOC = Object.fromEntries(Object.keys(ROUTE_HON_HOP).map((r) => [r, [...ROUTE_PERMISSIONS[r]]]));
 let macDinhXem = {};
 
+let vaiLocMayChu = null;
+/**
+ * Vai dùng để LỌC dữ liệu trên giao diện (“giáo viên chỉ thấy lớp mình”): vai tự tạo có phạm vi “Chỉ lớp mình dạy”
+ * được coi như "teacher" — khớp users/permissions.py::vai_theo_pham_vi. Chưa nạp được thì dùng vai thật.
+ */
+export function vaiLoc(vai) {
+  return vaiLocMayChu || vai;
+}
+
 /** Máy chủ gửi mặc định của các ô “Xem” (GET /cai-dat/ -> mac_dinh_xem). */
 export function datMacDinhXem(md) {
   macDinhXem = md || {};
@@ -203,7 +212,10 @@ let dangNap = null;
 export function napCaiDat(lai = false) {
   if (dangNap && !lai) return dangNap;
   dangNap = apiClient.get("/cai-dat/")
-    .then(({ data }) => { datMacDinhXem(data?.mac_dinh_xem); datGiaTri(data?.gia_tri); return data; })
+    .then(({ data }) => {
+      vaiLocMayChu = data?.vai_loc || null;
+      datMacDinhXem(data?.mac_dinh_xem); datGiaTri(data?.gia_tri); return data;
+    })
     // Lỗi mạng: dùng mặc định nhưng vẫn đánh dấu đã nạp, để RoleGuard không chờ mãi (trang trắng).
     .catch(() => { datGiaTri(trangThai.gia_tri); return null; });
   return dangNap;

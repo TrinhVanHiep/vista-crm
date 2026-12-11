@@ -1,3 +1,4 @@
+import { vaiLoc } from "../utils/caiDat";
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate, Link } from "react-router-dom";
 import {
@@ -160,7 +161,8 @@ export default function ProgramDetail() {
   const canManage = ["superadmin", "admin", "teacher", "center_manager", "training_manager"].includes(role);
   // Học phí: backend CanManageTuition chỉ cho {superadmin, admin, staff, center_manager,
   // training_manager} — role teacher bị 403, nên ẩn hẳn mọi khối học phí cho teacher.
-  const isTeacher = role === "teacher";
+  // Vai tự tạo “Chỉ lớp mình dạy” được coi như giáo viên ở đây (11/12/2026).
+  const isTeacher = vaiLoc(role) === "teacher";
 
   const [rows, setRows] = useState([]);
   const [deliveryById, setDeliveryById] = useState({});
