@@ -1,3 +1,5 @@
+import { useCoChuBaoCao } from "../utils/coChuBaoCao";
+import { ChonCoChu } from "./ParentReport";
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import {
@@ -25,6 +27,7 @@ import "../styles/parentReport.css";
 const MOI_LUOT = 4;
 
 export default function InPhieuCaLop() {
+  const [coChu, datCoChu] = useCoChuBaoCao();
   const [params] = useSearchParams();
   const navigate = useNavigate();
   const lop = params.get("classroom");
@@ -86,7 +89,7 @@ export default function InPhieuCaLop() {
   };
 
   return (
-    <div className="pr2-root pr2-ca-lop">
+    <div className="pr2-root pr2-ca-lop" style={{ "--co-chu": coChu }}>
       <div className="pr-toolbar pr-noprint pr2-noprint">
         <div className="pr-crumb">
           <Link to="/bao-cao-hoc-tap">Kết quả học tập</Link>
@@ -95,6 +98,7 @@ export default function InPhieuCaLop() {
         </div>
         <div className="pr-toolbar__btns">
           <Button size="sm" onClick={() => navigate(-1)}>‹ Quay lại</Button>
+          <ChonCoChu coChu={coChu} onDoi={datCoChu} />
           <Button
             size="sm"
             variant="primary"

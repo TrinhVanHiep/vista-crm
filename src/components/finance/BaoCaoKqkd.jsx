@@ -68,6 +68,86 @@ function BieuDoNam({ ds }) {
   );
 }
 
+/**
+ * Tiền THỰC THU trong tháng theo lớp (11/12/2026, chủ TT: phải có danh sách thu của các lớp và bấm xem được).
+ * Bấm một lớp để mở từng lần thu. Tổng các dòng = doanh thu thực thu ở trên (máy chủ: bao_cao_kqkd.thu_theo_lop).
+ */
+function ThuTheoLop({ ds, tong, ky }) {
+  const [mo, setMo] = useState(null);
+  const o = { padding: "10px 12px", fontSize: 13.5, borderBottom: "1px solid " + color.border };
+  const so = { ...o, textAlign: "right", fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap" };
+  return (
+    <Card style={{ paddingBottom: 12 }}>
+      <CardHead title={`Tiền thu theo lớp — tháng ${ky}`} sub="Theo ngày nộp tiền. Bấm vào một lớp để xem từng lần thu." />
+      {!ds.length ? (
+        <div style={{ padding: "4px 22px 14px", fontSize: 13.5, color: color.muted }}>Tháng này chưa ghi nhận lần thu nào.</div>
+      ) : (
+        <div style={{ overflowX: "auto", padding: "0 10px" }}>
+          <table style={{ width: "100%", borderCollapse: "collapse", minWidth: 620 }}>
+            <thead>
+              <tr style={{ color: color.muted, fontSize: 12 }}>
+                <th style={{ ...o, textAlign: "left", fontWeight: 600 }}>Lớp</th>
+                <th style={{ ...so, fontWeight: 600 }}>Số học sinh</th>
+                <th style={{ ...so, fontWeight: 600 }}>Số lần thu</th>
+                <th style={{ ...so, fontWeight: 600 }}>Tiền thu</th>
+                <th style={{ ...o, width: 110 }} />
+              </tr>
+            </thead>
+            <tbody>
+              {ds.map((x) => {
+                const khoa = x.classroom_id ?? x.lop;
+                const dangMo = mo === khoa;
+                return [
+                  <tr key={khoa} onClick={() => setMo(dangMo ? null : khoa)} style={{ cursor: "pointer", background: dangMo ? "#FFF7EC" : undefined }}>
+                    <td style={{ ...o, fontWeight: 700 }}>{x.lop}</td>
+                    <td style={so}>{x.so_hoc_sinh || "—"}</td>
+                    <td style={so}>{x.so_lan}</td>
+                    <td style={{ ...so, fontWeight: 700 }}>{d(x.so_tien)}</td>
+                    <td style={{ ...o, color: color.orange, fontWeight: 700, textAlign: "right", whiteSpace: "nowrap" }}>{dangMo ? "Thu gọn ▲" : "Chi tiết ▼"}</td>
+                  </tr>,
+                  dangMo ? (
+                    <tr key={`${khoa}-ct`}>
+                      <td colSpan={5} style={{ padding: "6px 12px 14px", background: color.subtle }}>
+                        <table style={{ width: "100%", borderCollapse: "collapse" }}>
+                          <thead>
+                            <tr style={{ color: color.muted, fontSize: 12 }}>
+                              {["Ngày thu", "Học sinh", "Khoản", "Kỳ", "Hình thức"].map((h) => (
+                                <th key={h} style={{ padding: "6px 8px", textAlign: "left", fontWeight: 600 }}>{h}</th>
+                              ))}
+                              <th style={{ padding: "6px 8px", textAlign: "right", fontWeight: 600 }}>Số tiền</th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            {x.dong.map((g, i) => (
+                              <tr key={i} style={{ fontSize: 13, borderTop: "1px solid " + color.border }}>
+                                <td style={{ padding: "6px 8px", whiteSpace: "nowrap" }}>{ngayVN(g.ngay)}</td>
+                                <td style={{ padding: "6px 8px" }}>{g.hoc_sinh || "—"}</td>
+                                <td style={{ padding: "6px 8px" }}>{g.khoan}</td>
+                                <td style={{ padding: "6px 8px" }}>{g.ky || "—"}</td>
+                                <td style={{ padding: "6px 8px" }}>{g.hinh_thuc} · {g.quy}</td>
+                                <td style={{ padding: "6px 8px", textAlign: "right", fontVariantNumeric: "tabular-nums" }}>{d(g.so_tien)}</td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </td>
+                    </tr>
+                  ) : null,
+                ];
+              })}
+              <tr>
+                <td style={{ ...o, fontWeight: 800, borderBottom: 0 }} colSpan={3}>TỔNG TIỀN THỰC THU</td>
+                <td style={{ ...so, fontWeight: 800, borderBottom: 0 }}>{d(tong)}</td>
+                <td style={{ ...o, borderBottom: 0 }} />
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      )}
+    </Card>
+  );
+}
+
 function Dong({ nhan, so, dam, am, phu }) {
   return (
     <div style={{ display: "flex", justifyContent: "space-between", gap: 12, padding: "8px 0", borderTop: "1px dashed " + color.border,
@@ -280,6 +360,13 @@ export default function BaoCaoKqkd({ thang, nam, coTheGhi = true }) {
         </div>
       </Card>
 
+      <ThuTheoLop ds={dt.thu_theo_lop || []} tong={dt.thuc_thu} ky={ky} />
+
+      <details style={{ display: "grid", gap: 16 }}>
+        <summary style={{ cursor: "pointer", fontSize: 13.5, fontWeight: 700, color: color.ink70, padding: "4px 2px" }}>
+          Giá trị thực học theo lớp (tham khảo — tính từ điểm danh, không phải tiền thu)
+        </summary>
+        <div style={{ display: "grid", gap: 16, marginTop: 12 }}>
       <NoteStrip>
         <b>Nguồn doanh thu:</b> tiền thực thu trong tháng (phiếu thu + khoản thu khác ghi trên sổ) + doanh thu khác nhập tay. Bảng dưới là số <b>tham khảo</b>, không cộng vào
         doanh thu: Điểm danh thực học × Học phí áp dụng từng học sinh (học phí của em ÷ số buổi khoản đó bao phủ).
@@ -345,6 +432,8 @@ export default function BaoCaoKqkd({ thang, nam, coTheGhi = true }) {
           ) : null}
         </div>
       </Card>
+        </div>
+      </details>
 
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(300px, 1fr))", gap: 16 }}>
         <Card>

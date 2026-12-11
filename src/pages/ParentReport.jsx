@@ -1,3 +1,4 @@
+import { MUC_CO_CHU, useCoChuBaoCao } from "../utils/coChuBaoCao";
 import { useEffect, useMemo, useState } from "react";
 import { useParams, useNavigate, Link } from "react-router-dom";
 import {
@@ -516,7 +517,21 @@ export function dungPhieu(card, schema) {
 }
 
 
+/** Ô chọn cỡ chữ của tờ phiếu (không in ra). */
+export function ChonCoChu({ coChu, onDoi }) {
+  return (
+    <label style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: 13, fontWeight: 600, color: "#6B5B4A" }}>
+      Cỡ chữ
+      <select value={coChu} onChange={(e) => onDoi(e.target.value)} aria-label="Cỡ chữ của phiếu báo cáo"
+              style={{ padding: "6px 8px", borderRadius: 8, border: "1px solid #d9cdb8", fontSize: 13, background: "#fff" }}>
+        {MUC_CO_CHU.map(([v, ten]) => <option key={v} value={v}>{`${ten} (${Math.round(v * 100)}%)`}</option>)}
+      </select>
+    </label>
+  );
+}
+
 export default function ParentReport() {
+  const [coChu, datCoChu] = useCoChuBaoCao();
   const { scorecardId } = useParams();
   const { role } = useAuth();
   // Quản lý cơ sở/đào tạo XEM phiếu để duyệt, không nhập điểm — backend cũng
@@ -831,7 +846,7 @@ export default function ParentReport() {
 
   return (
     // pr2-root là nền/khung của UI mới; pr2-noprint ẩn thanh công cụ khi in.
-    <div className="pr2-root">
+    <div className="pr2-root" style={{ "--co-chu": coChu }}>
       {/* ---------- Thanh công cụ (không in) ---------- */}
       <div className="pr-toolbar pr-noprint pr2-noprint">
         <div className="pr-crumb">
@@ -853,6 +868,7 @@ export default function ParentReport() {
               Nhập thông tin phiếu
             </Button>
           ) : null}
+          <ChonCoChu coChu={coChu} onDoi={datCoChu} />
           <Button size="sm" icon="📋" onClick={handleCopy}>
             Sao chép để gửi Zalo
           </Button>

@@ -5,7 +5,6 @@ import { ROUTE_PERMISSIONS } from "../auth/permissions";
 import { duocPhep } from "../utils/caiDat";
 import DoiSoatThuChi from "../components/finance/DoiSoatThuChi";
 import DongSo from "../components/finance/DongSo";
-import ThuKhac from "../components/finance/ThuKhac";
 import BaoCaoKqkd from "../components/finance/BaoCaoKqkd";
 import BangLuong from "../components/finance/BangLuong";
 import HocPhiCongNo from "../components/finance/HocPhiCongNo";
@@ -28,8 +27,8 @@ const PHAN_HE = [
   ["overview", "Tổng quan"],
   ["tuition", "Học phí & Công nợ"],
   // 10/12/2026 chủ TT: gộp "Đối soát thu chi" + "Khoản chi" thành một tab (khoản chi vốn ghi ở đây).
-  ["doi-soat", "Thu chi & Khoản chi"],
-  ["income", "Thu khác"],
+  // 11/12/2026 chủ TT: thu – chi gộp MỘT tab (bản chất chỉ là ghi nhận thu, ghi nhận chi) — bỏ tab “Thu khác”.
+  ["doi-soat", "Thu – Chi"],
   ["ledger", "Sổ giao dịch & Đối soát"],
   ["payroll", "Bảng lương"],
   ["report", "Báo cáo & Đóng sổ"],
@@ -57,7 +56,7 @@ export default function TaiChinh() {
     ma === "overview" ? xemTongQuan : coQuyenTaiChinh
   ));
   const [thamSo, setThamSo] = useSearchParams();
-  const tabUrl = thamSo.get("tab") === "expense" ? "doi-soat" : thamSo.get("tab"); // link cũ ?tab=expense
+  const tabUrl = ["expense", "income"].includes(thamSo.get("tab")) ? "doi-soat" : thamSo.get("tab"); // link cũ
   const tab = phanHe.some(([ma]) => ma === tabUrl) ? tabUrl : (phanHe[0]?.[0] || "overview");
   const setTab = (ma) => setThamSo(ma === phanHe[0]?.[0] ? {} : { tab: ma }, { replace: true });
   // ?thang=&nam= trên đường dẫn (vd. từ popup "chờ chuyển lương T9") mở đúng kỳ (16/10/2026).
@@ -197,10 +196,6 @@ export default function TaiChinh() {
             </p>
           ) : null}
         </>
-      ) : null}
-
-      {tab === "income" ? (
-        <ThuKhac thang={thang} nam={nam} coTheGhi={coGhiThuChi} onNotice={setThongBao} />
       ) : null}
 
       {tab === "payroll" ? (

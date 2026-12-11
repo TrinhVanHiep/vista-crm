@@ -5,6 +5,7 @@ import { THU, khoaNgay } from "../../utils/khoangThoiGian";
 import { Button, Card, Drawer, Field, Input, NoteStrip, Pill } from "./v3/ui";
 import { color, radius } from "./v3/theme";
 import { cd } from "../../utils/caiDat";
+import NganKeoGhiThu from "./ThuKhac";
 
 /**
  * Đối soát THU CHI theo ngày (11/11/2026, chủ TT).
@@ -205,13 +206,13 @@ function NganKeoGhiChi({ loaiChi, onDong, onXong }) {
   };
   return (
     <Drawer
-      title="Ghi khoản chi"
+      title="Ghi nhận chi"
       sub="Mỗi khoản chi ghi một dòng Chi trên sổ giao dịch, trừ vào số dư quỹ đã chọn."
       onClose={onDong}
       footer={(
         <>
           <Button variant="ghost" onClick={onDong}>Hủy</Button>
-          <Button onClick={luu} disabled={dangLuu}>{dangLuu ? "Đang ghi..." : "Ghi khoản chi"}</Button>
+          <Button onClick={luu} disabled={dangLuu}>{dangLuu ? "Đang ghi..." : "Ghi nhận chi"}</Button>
         </>
       )}
     >
@@ -272,6 +273,7 @@ export default function DoiSoatThuChi({ thang, nam, coTheGhi, laQuanTri, onNotic
   const [loi, setLoi] = useState("");
   const [dangTai, setDangTai] = useState(false);
   const [moChi, setMoChi] = useState(false);
+  const [moThu, setMoThu] = useState(false);
 
   // Đổi kỳ trên đầu trang -> lấy cả tháng đó (tới hôm nay nếu là tháng hiện tại).
   useEffect(() => {
@@ -341,7 +343,15 @@ export default function DoiSoatThuChi({ thang, nam, coTheGhi, laQuanTri, onNotic
           </div>
           <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
             <Button variant="ghost" icon="doc" onClick={xuat} disabled={!bc}>Xuất Excel</Button>
-            {coTheGhi ? <Button icon="plus" onClick={() => setMoChi(true)}>Ghi khoản chi</Button> : null}
+            {coTheGhi ? (
+              <>
+                <Button variant="outline" icon="plus" onClick={() => setMoThu(true)}
+                        title="Ghi tiền đã thu không gắn học sinh nào (bán đồng phục, cho thuê phòng…). Thu của học sinh ghi ở tab Học phí & Công nợ.">
+                  Ghi nhận thu
+                </Button>
+                <Button icon="plus" onClick={() => setMoChi(true)} title="Ghi một khoản chi kèm loại chi và ảnh minh chứng">Ghi nhận chi</Button>
+              </>
+            ) : null}
           </div>
         </div>
       </Card>
@@ -394,7 +404,7 @@ export default function DoiSoatThuChi({ thang, nam, coTheGhi, laQuanTri, onNotic
             </div>
           ) : (
             <div style={{ fontSize: 13, color: color.muted, marginTop: 10 }}>
-              Tháng này chưa ghi khoản chi nào{coTheGhi ? " — bấm “Ghi khoản chi” ở trên." : "."}
+              Tháng này chưa ghi khoản chi nào{coTheGhi ? " — bấm “Ghi nhận chi” ở trên." : "."}
             </div>
           )}
           <div style={{ fontSize: 12.5, color: color.ink70, marginTop: 12, lineHeight: 1.6 }}>
@@ -439,11 +449,16 @@ export default function DoiSoatThuChi({ thang, nam, coTheGhi, laQuanTri, onNotic
       ))}
 
       <NoteStrip>
-        Tab này gồm cả sổ thu chi theo ngày và toàn bộ <b>khoản chi</b> (trước đây tách ở tab “Khoản chi”).
+        Tab này là nơi duy nhất ghi nhận thu và ghi nhận chi (trước đây tách thành “Thu khác” và “Khoản chi”).
         Phần thu lấy từ các lần “Ghi nhận thu” ở tab Học phí &amp; Công nợ, tiền tự chia theo loại khoản (Học phí, Quỹ lớp,
         Apps, Tài liệu, Cọc). Lần thu nào chưa gán vào khoản nào hiện ở cột “Chưa phân bổ”. Ảnh minh chứng gắn lúc ghi nhận thu.
       </NoteStrip>
 
+      {moThu ? (
+        <NganKeoGhiThu ngayMacDinh={homNay >= dauThang && homNay <= cuoiThang ? homNay : dauThang}
+                       onDong={() => setMoThu(false)}
+                       onXong={(tb) => { setMoThu(false); onNotice?.(tb); tai(); }} />
+      ) : null}
       {moChi ? (
         <NganKeoGhiChi
           loaiChi={bc?.loai_chi || []}
