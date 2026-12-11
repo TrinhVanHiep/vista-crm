@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import apiClient from "../../services/apiClient";
+import { napCaiDat } from "../../utils/caiDat";
 import { Button, Field, Modal } from "../../ui";
 
 /**
@@ -50,6 +51,14 @@ export default function SuaNhanSuModal({ giaoVien, onClose, onXong }) {
   const [loi, setLoi] = useState({});
   const [dang, setDang] = useState(false);
   const [dsHoSo, setDsHoSo] = useState([]);
+  // Vai tự tạo ở Cài đặt › Vai trò (11/12/2026) cũng gán được cho nhân sự.
+  const [vaiTuTao, setVaiTuTao] = useState([]);
+  useEffect(() => {
+    napCaiDat().then((d) => {
+      const heThong = d?.vai_he_thong || [];
+      setVaiTuTao((d?.vai || []).filter((v) => heThong.length && !heThong.includes(v.ten)).map((v) => [v.ten, v.hien_thi]));
+    });
+  }, []);
 
   useEffect(() => { setF(tuGv(giaoVien)); setLoi({}); }, [giaoVien]);
   // Danh sách hồ sơ để gắn "tài khoản khác của cùng người" (25/11/2026).
@@ -125,7 +134,7 @@ export default function SuaNhanSuModal({ giaoVien, onClose, onXong }) {
         {o("facebook", "Facebook", { max: 255 })}
         {o("sdt_khan_cap", "SĐT liên hệ khẩn cấp", { max: 20 })}
         {o("nguoi_khan_cap", "Người liên hệ khẩn cấp", { max: 120 })}
-        {f.vai && !VAI.some(([v]) => v === f.vai) ? null : chon("vai", "Vai trò trong hệ thống", [["", "—"], ...VAI])}
+        {f.vai && ![...VAI, ...vaiTuTao].some(([v]) => v === f.vai) ? null : chon("vai", "Vai trò trong hệ thống", [["", "—"], ...VAI, ...vaiTuTao])}
         {chon("trang_thai", "Trạng thái làm việc", TRANG_THAI)}
         <div style={{ gridColumn: "1 / -1" }}>
           {chon("cung_nguoi_voi", "Tài khoản khác của cùng người này", [

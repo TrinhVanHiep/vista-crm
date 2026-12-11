@@ -69,9 +69,60 @@ function apDungQuyen(g) {
   thayTaiCho(VAI_DUYET_CAP_2, vaiCo("q_duyet_bc_cap2", g));
 }
 
+/**
+ * Bảng quyền Xem / Thêm / Sửa / Xoá theo phân hệ (11/12/2026, backend cai_dat/phan_quyen.py).
+ * ĐỢT 1: vai CÓ SẴN vẫn theo ROUTE_PERMISSIONS như cũ; chỉ vai TỰ TẠO được thêm vào menu / route theo ô “Xem”
+ * của phân hệ tương ứng. Từng phân hệ chuyển hẳn sang bảng ở các đợt sau.
+ */
+const VAI_HE_THONG = ["superadmin", "admin", "center_manager", "training_manager", "teacher", "staff",
+  "accountant", "designer", "student", "parent"];
+const ROUTE_THEO_PHAN_HE = {
+  hoc_sinh: ["students", "studentProfile"],
+  lop_hoc: ["programs"],
+  nhan_su: ["teachers", "accounts"],
+  lich_ca_day: ["calendar"],
+  bao_cao_ca: ["monthlyReports", "dailyReport"],
+  diem_danh: ["attendance"],
+  hoc_phi: ["finance", "financeMenu"],
+  thu_chi: ["finance", "financeMenu"],
+  bang_luong: ["finance", "financeMenu"],
+  thi_dua: ["emulation"],
+  ket_qua_hoc_tap: ["studentLearningReport", "parentReport"],
+  cai_dat: ["settings"],
+};
+// Màn cá nhân mà nhân sự nào cũng có.
+const ROUTE_NHAN_SU = ["hoSo", "payslip", "employeeProfile", "documents"];
+let vaiTuTaoDaThem = [];
+
+function apDungMaTran(g) {
+  const tuTao = new Set();
+  const them = (khoaRoute, vai) => {
+    const m = ROUTE_PERMISSIONS[khoaRoute];
+    if (m && !m.includes(vai)) m.push(vai);
+  };
+  // Gỡ vai tự tạo của lần nạp trước (vai vừa bị bỏ tích / bị xoá) rồi thêm lại theo bảng hiện tại.
+  Object.values(ROUTE_PERMISSIONS).forEach((m) => {
+    vaiTuTaoDaThem.forEach((v) => { const i = m.indexOf(v); if (i >= 0) m.splice(i, 1); });
+  });
+  Object.entries(ROUTE_THEO_PHAN_HE).forEach(([ph, routes]) => {
+    (g[`mq_${ph}_xem`] || []).filter((v) => !VAI_HE_THONG.includes(v)).forEach((v) => {
+      tuTao.add(v);
+      routes.forEach((r) => them(r, v));
+    });
+  });
+  tuTao.forEach((v) => ROUTE_NHAN_SU.forEach((r) => them(r, v)));
+  vaiTuTaoDaThem = [...tuTao];
+}
+
+/** Người đang đăng nhập có quyền `hanhDong` (xem / them / sua / xoa) ở `phanHe` theo bảng quyền. */
+export function duocPhep(vai, phanHe, hanhDong, giaTri = trangThai.gia_tri) {
+  return vai === "superadmin" || (giaTri[`mq_${phanHe}_${hanhDong}`] || []).includes(vai);
+}
+
 export function datGiaTri(giaTri) {
   const g = { ...MAC_DINH, ...(giaTri || {}) };
   apDungQuyen(g);
+  apDungMaTran(g);
   trangThai = { gia_tri: g, da_nap: true };
   phat();
 }

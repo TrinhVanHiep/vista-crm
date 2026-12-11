@@ -10,6 +10,8 @@ import { napCaiDat } from "../utils/caiDat";
  */
 const TABS = [
   ["thoi_gian", "Thời gian"],
+  ["ma_tran", "Quyền Xem / Thêm / Sửa / Xoá"],
+  ["vai_tro", "Vai trò"],
   ["quyen", "Phân quyền & giao việc"],
   ["tinh_nang", "Tính năng"],
   ["lich_su", "Lịch sử thay đổi"],
@@ -152,6 +154,155 @@ function BangQuyen({ ds, vai, nhap, duocSua, onDoi }) {
   );
 }
 
+/**
+ * Bảng quyền theo phân hệ (11/12/2026): mỗi hàng một phân hệ, mỗi vai 4 ô Xem / Thêm / Sửa / Xoá.
+ * Mỗi ô là một khoá `mq_<phân hệ>_<hành động>` (backend cai_dat/phan_quyen.py).
+ */
+function MaTranQuyen({ ds, vai, hanhDong, nhap, duocSua, onDoi }) {
+  const cot = vai.filter((v) => v.ten !== "superadmin");
+  const phanHe = nhomTheoMuc(ds);
+  const o = { padding: "6px 4px", borderLeft: "1px solid #f0e8dc", textAlign: "center", whiteSpace: "nowrap" };
+  return (
+    <div style={{ overflowX: "auto" }}>
+      <table style={{ borderCollapse: "collapse", width: "100%", minWidth: 240 + cot.length * 128, fontSize: 13.5 }}>
+        <thead>
+          <tr>
+            <th style={{ textAlign: "left", padding: "8px 6px", borderBottom: "2px solid #eadfce", width: 240 }}>Phân hệ</th>
+            {cot.map((v) => (
+              <th key={v.ten} style={{ ...TH_VAI, width: 128, borderLeft: "1px solid #f0e8dc" }}>
+                {v.hien_thi}
+                <div style={{ fontWeight: 400, color: "#8A7C6E", fontSize: 11, marginTop: 3, letterSpacing: 1 }}>
+                  {hanhDong.map((h) => h.ten[0]).join(" · ")}
+                </div>
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {phanHe.map((n) => {
+            const theoHd = Object.fromEntries(n.ds.map((d) => [d.hanh_dong, d]));
+            const dau = n.ds[0];
+            return (
+              <tr key={n.muc} style={{ borderTop: "1px solid #f0e8dc" }}>
+                <td style={{ padding: "8px 6px" }}>
+                  <div style={{ fontWeight: 600 }}>{n.muc}
+                    {dau?.da_ap_dung ? null : <span title="Phân hệ này chưa chuyển sang đọc bảng quyền: với các vai có sẵn, hệ thống vẫn theo luật cũ cho đến đợt cập nhật của phân hệ."
+                                                  style={{ marginLeft: 6, fontSize: 11, fontWeight: 600, color: "#B7791F", background: "#FFF7EC", borderRadius: 6, padding: "1px 6px" }}>sắp áp dụng</span>}
+                  </div>
+                  <div style={{ fontSize: 12, color: "#5B616B" }}>{dau?.mo_ta}</div>
+                </td>
+                {cot.map((v) => (
+                  <td key={v.ten} style={o}>
+                    {hanhDong.map((h) => {
+                      const d = theoHd[h.ma];
+                      if (!d) return null;
+                      const gt = nhap[d.khoa] ?? d.gia_tri;
+                      const doi = d.khoa in nhap && !bang(nhap[d.khoa], d.gia_tri);
+                      return (
+                        <input key={h.ma} type="checkbox" checked={gt.includes(v.ten)} disabled={!duocSua}
+                               title={`${n.muc} — ${h.ten} — ${v.hien_thi}`} aria-label={`${n.muc} — ${h.ten} — ${v.hien_thi}`}
+                               style={{ margin: "0 4px", outline: doi ? "2px solid #F26522" : undefined }}
+                               onChange={(e) => onDoi(d.khoa, e.target.checked ? [...gt, v.ten] : gt.filter((x) => x !== v.ten))} />
+                      );
+                    })}
+                  </td>
+                ))}
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+/** Tạo / đổi tên / xoá vai trò (11/12/2026). Vai có sẵn chỉ đổi tên hiển thị; vai mới tạm có đủ quyền. */
+function VaiTro({ ds, duocSua, onDoi }) {
+  const [ten, setTen] = useState("");
+  const [sua, setSua] = useState(null); // {id, hien_thi}
+  const [loi, setLoi] = useState("");
+  const [dang, setDang] = useState(false);
+  const [hoiXoa, setHoiXoa] = useState(null);
+  const goi = async (viec, macDinh) => {
+    setLoi(""); setDang(true);
+    try { await viec(); await onDoi(); return true; } catch (e) { setLoi(loiApi(e, macDinh)); return false; } finally { setDang(false); }
+  };
+  const tao = async () => {
+    if (await goi(() => apiClient.post("/roles/roles/", { display_name: ten.trim() }), "Không tạo được vai trò.")) setTen("");
+  };
+  const luuTen = async () => {
+    if (await goi(() => apiClient.patch(`/roles/roles/${sua.id}/`, { display_name: sua.hien_thi.trim() }), "Không đổi được tên.")) setSua(null);
+  };
+  const xoa = async () => {
+    const v = hoiXoa; setHoiXoa(null);
+    await goi(() => apiClient.delete(`/roles/roles/${v.id}/`), "Không xoá được vai trò.");
+  };
+  const oNhap = { padding: "8px 10px", border: "1px solid #d9cdb8", borderRadius: 8, fontSize: 13.5, minWidth: 220 };
+  return (
+    <Card title="Vai trò">
+      <p style={{ marginTop: 0, color: "#5B616B", fontSize: 13.5 }}>
+        Vai có sẵn của hệ thống chỉ đổi được tên hiển thị. Vai mới tạo tạm thời có đủ quyền Xem / Thêm / Sửa / Xoá ở mọi phân hệ —
+        bỏ tích ở tab “Quyền Xem / Thêm / Sửa / Xoá”. Gán vai cho nhân sự ở Hành chính - Nhân sự › Sửa thông tin.
+      </p>
+      {loi ? <div style={{ color: "#B91C1C", marginBottom: 10, fontSize: 13.5 }}>{loi}</div> : null}
+      <div style={{ overflowX: "auto" }}>
+        <table style={{ borderCollapse: "collapse", width: "100%", minWidth: 560, fontSize: 13.5 }}>
+          <thead>
+            <tr style={{ textAlign: "left" }}>
+              {["Tên vai trò", "Mã", "Loại", "Số tài khoản", ""].map((h) => (
+                <th key={h} style={{ padding: "8px 6px", borderBottom: "2px solid #eadfce" }}>{h}</th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {ds.map((v) => (
+              <tr key={v.id} style={{ borderTop: "1px solid #f0e8dc" }}>
+                <td style={{ padding: "8px 6px", fontWeight: 600 }}>
+                  {sua?.id === v.id
+                    ? <input style={oNhap} value={sua.hien_thi} onChange={(e) => setSua({ ...sua, hien_thi: e.target.value })} aria-label="Tên vai trò" />
+                    : v.hien_thi}
+                </td>
+                <td style={{ padding: "8px 6px", color: "#5B616B" }}>{v.ten}</td>
+                <td style={{ padding: "8px 6px" }}>{v.he_thong ? <Badge>Có sẵn</Badge> : <Badge tone="orange">Tự tạo</Badge>}</td>
+                <td style={{ padding: "8px 6px" }}>{v.so_nguoi}</td>
+                <td style={{ padding: "8px 6px", textAlign: "right", whiteSpace: "nowrap" }}>
+                  {!duocSua ? null : sua?.id === v.id ? (
+                    <>
+                      <Button variant="primary" disabled={dang || !sua.hien_thi.trim()} onClick={luuTen}>Lưu</Button>{" "}
+                      <Button variant="ghost" disabled={dang} onClick={() => setSua(null)}>Huỷ</Button>
+                    </>
+                  ) : (
+                    <>
+                      <Button variant="ghost" disabled={dang} onClick={() => setSua({ id: v.id, hien_thi: v.hien_thi })}>Đổi tên</Button>{" "}
+                      {v.he_thong ? null : (
+                        <Button variant="ghost" disabled={dang || v.so_nguoi > 0}
+                                title={v.so_nguoi > 0 ? "Còn tài khoản mang vai này — đổi vai cho họ trước" : "Xoá vai trò"}
+                                onClick={() => setHoiXoa(v)}>Xoá</Button>
+                      )}
+                    </>
+                  )}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      {duocSua ? (
+        <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginTop: 14, alignItems: "center" }}>
+          <input style={oNhap} value={ten} onChange={(e) => setTen(e.target.value)} placeholder="Tên vai trò mới, vd. Trợ giảng" aria-label="Tên vai trò mới" />
+          <Button variant="primary" disabled={dang || !ten.trim()} onClick={tao}>Thêm vai trò</Button>
+        </div>
+      ) : null}
+      {hoiXoa ? (
+        <Modal open title="Xoá vai trò" onClose={() => setHoiXoa(null)}
+               footer={<><Button variant="ghost" onClick={() => setHoiXoa(null)}>Huỷ</Button><Button variant="primary" onClick={xoa}>Xoá</Button></>}>
+          Xoá vai trò “{hoiXoa.hien_thi}”? Vai này sẽ bị gỡ khỏi mọi ô trong bảng quyền.
+        </Modal>
+      ) : null}
+    </Card>
+  );
+}
+
 function QuyenRieng({ duocSua }) {
   const [du, setDu] = useState(null);
   const [loi, setLoi] = useState("");
@@ -270,7 +421,9 @@ export default function CaiDat() {
   const theoKhoa = useMemo(() => Object.fromEntries((du?.danh_muc || []).map((d) => [d.khoa, d])), [du]);
   const tenVai = useMemo(() => Object.fromEntries((du?.vai || []).map((v) => [v.ten, v.hien_thi])), [du]);
   const doi = Object.keys(nhap).filter((k) => theoKhoa[k] && !bang(nhap[k], theoKhoa[k].gia_tri));
-  const duocSua = !!du?.duoc_sua;
+  // Bảng quyền + vai trò: quản lý và super admin sửa (11/12/2026); các tab khác vẫn chỉ super admin.
+  const TAB_QUYEN = ["quyen", "ma_tran", "vai_tro"];
+  const duocSua = TAB_QUYEN.includes(tab) ? !!du?.duoc_sua_quyen : !!du?.duoc_sua;
 
   const onDoi = (khoa, v) => { setBao(""); setLoi(""); setNhap((n) => ({ ...n, [khoa]: v })); };
 
@@ -305,7 +458,8 @@ export default function CaiDat() {
       />
       {du && !duocSua ? (
         <div style={{ background: "#eef2fb", color: "#2F5DB8", borderRadius: 10, padding: "10px 14px", marginBottom: 12, fontSize: 13.5 }}>
-          Bạn đang xem. Chỉ chủ trung tâm (Super admin) được sửa cài đặt.
+          {TAB_QUYEN.includes(tab) ? "Bạn đang xem. Chỉ người có quyền “Cài đặt & vai trò — Sửa” được sửa bảng quyền và vai trò."
+            : "Bạn đang xem. Chỉ chủ trung tâm (Super admin) được sửa cài đặt ở tab này."}
         </div>
       ) : null}
       <div role="tablist" style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 16 }}>
@@ -315,6 +469,17 @@ export default function CaiDat() {
       </div>
       {!du ? <Card><div style={{ color: loi ? "#B91C1C" : "#5B616B" }}>{loi || "Đang tải…"}</div></Card> : null}
       {du && tab === "lich_su" ? <LichSu tenVai={tenVai} theoKhoa={theoKhoa} /> : null}
+      {du && tab === "ma_tran" ? (
+        <Card title="Quyền Xem / Thêm / Sửa / Xoá theo phân hệ">
+          <p style={{ marginTop: 0, color: "#5B616B", fontSize: 13.5 }}>
+            Mỗi vai có 4 ô theo thứ tự <b>X</b>em · <b>T</b>hêm · <b>S</b>ửa · <b>X</b>oá. Super admin luôn có mọi quyền. Phân hệ gắn nhãn
+            “sắp áp dụng” chưa đọc bảng này: các vai có sẵn vẫn theo luật cũ cho đến đợt cập nhật của phân hệ đó. Các luật kiểm soát
+            (không tự ký thi đua, không tự sửa lương của mình, người lập và người duyệt khác nhau) không tắt được ở đây.
+          </p>
+          <MaTranQuyen ds={ds} vai={du.vai || []} hanhDong={du.hanh_dong || []} nhap={nhap} duocSua={duocSua} onDoi={onDoi} />
+        </Card>
+      ) : null}
+      {du && tab === "vai_tro" ? <VaiTro ds={du.vai_chi_tiet || []} duocSua={duocSua} onDoi={async () => { await tai(); await napCaiDat(true); }} /> : null}
       {du && tab === "quyen" ? (
         <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
           <Card title="Quyền theo vai">
@@ -339,7 +504,7 @@ export default function CaiDat() {
           ))}
         </div>
       ) : null}
-      {duocSua && tab !== "lich_su" && (doi.length || loi || bao) ? (
+      {duocSua && tab !== "lich_su" && tab !== "vai_tro" && (doi.length || loi || bao) ? (
         <div style={{ position: "sticky", bottom: 0, background: "#fffaf3", borderTop: "1px solid #eadfce", padding: "12px 0",
                       marginTop: 16, display: "flex", gap: 10, alignItems: "center", flexWrap: "wrap", zIndex: 5 }}>
           {doi.length ? <b>{doi.length} thay đổi chưa lưu</b> : null}

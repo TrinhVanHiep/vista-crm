@@ -93,7 +93,10 @@ const ROLE_DEFAULT_ROUTES = {
 
 export function getDefaultRouteForRole(role) {
   const normalizedRole = normalizeRole(role);
-  return ROLE_DEFAULT_ROUTES[normalizedRole] || '/unauthorized';
+  if (ROLE_DEFAULT_ROUTES[normalizedRole]) return ROLE_DEFAULT_ROUTES[normalizedRole];
+  // Vai tự tạo ở Cài đặt (11/12/2026): vào màn đầu tiên bảng quyền cho phép.
+  const dau = normalizedRole && ROUTE_ORDER.find((r) => !r.path.includes(':') && r.allowedRoles.includes(normalizedRole));
+  return dau ? dau.path : '/unauthorized';
 }
 
 function matchRoutePattern(pattern, path) {
