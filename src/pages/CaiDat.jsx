@@ -448,7 +448,7 @@ export default function CaiDat() {
     }
   };
 
-  const ds = (du?.danh_muc || []).filter((d) => d.nhom === tab);
+  const ds = (du?.danh_muc || []).filter((d) => d.nhom === tab && !d.an);
   return (
     <Page className="v4page">
       <PageHeader

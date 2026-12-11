@@ -8,15 +8,17 @@
  */
 export const VAI_QUAN_TRI = ['superadmin', 'admin', 'center_manager', 'training_manager'];
 
+// MỖI KHOÁ MỘT MẢNG RIÊNG ([...VAI_QUAN_TRI], không gán thẳng VAI_QUAN_TRI): utils/caiDat.js sửa các mảng này
+// tại chỗ theo bảng quyền — dùng chung thì thêm một vai vào `teachers` là thêm luôn vào VAI_QUAN_TRI.
 export const ROUTE_PERMISSIONS = {
-  dashboard: VAI_QUAN_TRI,
+  dashboard: [...VAI_QUAN_TRI],
   courses: ['superadmin', 'admin', 'teacher', 'student'],
   // Mọi vai nhân sự nội bộ tra cứu được HS/lớp (để ô tìm kiếm chung dùng được);
   // học viên thì không.
   students: ['superadmin', 'admin', 'teacher', 'staff', 'center_manager', 'training_manager'],
   programs: ['superadmin', 'admin', 'teacher', 'staff', 'center_manager', 'training_manager'],
-  teachers: VAI_QUAN_TRI,
-  attendance: VAI_QUAN_TRI,
+  teachers: [...VAI_QUAN_TRI],
+  attendance: [...VAI_QUAN_TRI],
   calendar: ['superadmin', 'admin', 'teacher', 'staff', 'center_manager', 'training_manager', 'designer', 'accountant'],
   monthlyScorecards: ['superadmin', 'admin', 'teacher', 'student'],
   // Thi đua tháng: giáo viên/nhân viên tự chấm rồi nộp, quản lý duyệt. Học viên
@@ -37,7 +39,7 @@ export const ROUTE_PERMISSIONS = {
   // cơ sở và quản lý đào tạo xem được; học viên thì không (sẽ thấy cả trung tâm).
   studentLearningReport: ['superadmin', 'admin', 'teacher', 'center_manager', 'training_manager'],
   // Quản lý lớp (đổi mã/tên lớp, gán chương trình) — backend chỉ cho admin.
-  classManager: VAI_QUAN_TRI,
+  classManager: [...VAI_QUAN_TRI],
   // Màn này chứa 2 luồng: báo cáo tháng (quản lý cơ sở duyệt) VÀ duyệt báo cáo
   // ca dạy (quản lý đào tạo duyệt) -> cả 2 vai quản lý đều cần vào.
   // staff không có nhiệm vụ duyệt và bị backend 403 nên không đưa vào menu.
@@ -68,8 +70,8 @@ export const ROUTE_PERMISSIONS = {
   financeApprove: ['superadmin', 'admin'],
   financeOverview: ['superadmin', 'admin', 'accountant'],
   documents: ['superadmin', 'admin', 'teacher', 'staff', 'center_manager', 'training_manager', 'designer', 'accountant'],
-  settings: VAI_QUAN_TRI,
-  accounts: VAI_QUAN_TRI,
+  settings: [...VAI_QUAN_TRI],
+  accounts: [...VAI_QUAN_TRI],
   media: ['superadmin', 'admin', 'staff', 'teacher', 'center_manager', 'training_manager', 'designer'],
   // Cửa vào /finance. Tab Học phí 2026 (mở cho cả staff) đã gộp vào Học phí &
   // Công nợ, mà API tài chính không mở cho staff, nên cửa vào = quyền tài chính.

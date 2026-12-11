@@ -1,5 +1,5 @@
 import BulkImportModal from "../components/bulk/BulkImportModal";
-import { VAI_QUAN_TRI } from "../auth/permissions";
+import { duocPhep } from "../utils/caiDat";
 import DanhSachHocVien from "../components/students/DanhSachHocVien";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
@@ -291,7 +291,8 @@ function Students() {
       return "";
     }
   })();
-  const canManage = VAI_QUAN_TRI.includes(role);
+  // 11/12/2026: theo bảng quyền (Cài đặt) — tạo hồ sơ / sửa lớp là quyền “Học sinh — Thêm”.
+  const canManage = duocPhep(role, "hoc_sinh", "them");
   const navigate = useNavigate();
 
   // Aggregates / overview

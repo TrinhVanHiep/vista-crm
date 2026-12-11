@@ -1,5 +1,5 @@
 import BulkImportModal from "../components/bulk/BulkImportModal";
-import { VAI_QUAN_TRI } from "../auth/permissions";
+import { duocPhep } from "../utils/caiDat";
 import GanLopModal from "../components/teacher/GanLopModal";
 import SuaNhanSuModal from "../components/teacher/SuaNhanSuModal";
 import { useEffect, useMemo, useState } from "react";
@@ -135,7 +135,8 @@ function Teachers() {
   const [debouncedSearch, setDebouncedSearch] = useState("");
 
   const { role } = useAuth();
-  const canManageTeachers = VAI_QUAN_TRI.includes(role);
+  // 11/12/2026: theo bảng quyền (Cài đặt) — ô “Nhân sự — Sửa”.
+  const canManageTeachers = duocPhep(role, "nhan_su", "sua");
 
   useEffect(() => {
     const timer = window.setTimeout(() => {

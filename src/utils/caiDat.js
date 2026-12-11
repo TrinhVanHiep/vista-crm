@@ -71,9 +71,18 @@ function apDungQuyen(g) {
 
 /**
  * Bảng quyền Xem / Thêm / Sửa / Xoá theo phân hệ (11/12/2026, backend cai_dat/phan_quyen.py).
- * ĐỢT 1: vai CÓ SẴN vẫn theo ROUTE_PERMISSIONS như cũ; chỉ vai TỰ TẠO được thêm vào menu / route theo ô “Xem”
- * của phân hệ tương ứng. Từng phân hệ chuyển hẳn sang bảng ở các đợt sau.
+ * Phân hệ CHƯA chuyển: vai có sẵn vẫn theo ROUTE_PERMISSIONS; chỉ vai TỰ TẠO được thêm vào menu / route theo ô “Xem”.
+ * Phân hệ ĐÃ chuyển (ROUTE_THEO_BANG — đợt 2: học sinh, lớp học, nhân sự): menu / route của MỌI vai theo bảng.
  */
+// route -> [phân hệ, hành động] quyết định ai vào được. Khớp DA_AP_DUNG bên backend.
+const ROUTE_THEO_BANG = {
+  students: ["hoc_sinh", "xem"],
+  studentProfile: ["hoc_sinh", "xem"],
+  programs: ["lop_hoc", "xem"],
+  classManager: ["lop_hoc", "sua"],
+  teachers: ["nhan_su", "xem"],
+  accounts: ["nhan_su", "them"],
+};
 const VAI_HE_THONG = ["superadmin", "admin", "center_manager", "training_manager", "teacher", "staff",
   "accountant", "designer", "student", "parent"];
 const ROUTE_THEO_PHAN_HE = {
@@ -112,11 +121,20 @@ function apDungMaTran(g) {
   });
   tuTao.forEach((v) => ROUTE_NHAN_SU.forEach((r) => them(r, v)));
   vaiTuTaoDaThem = [...tuTao];
+  // Phân hệ đã chuyển: thay hẳn danh sách vai của route bằng ô tương ứng. Chưa nạp được cài đặt (lỗi mạng) thì
+  // khoá không có trong `g` -> giữ danh sách mặc định, không làm mất menu của ai.
+  Object.entries(ROUTE_THEO_BANG).forEach(([route, [ph, hd]]) => {
+    const ds = g[`mq_${ph}_${hd}`];
+    if (Array.isArray(ds)) thayTaiCho(ROUTE_PERMISSIONS[route], ["superadmin", ...ds.filter((v) => v !== "superadmin")]);
+  });
 }
 
 /** Người đang đăng nhập có quyền `hanhDong` (xem / them / sua / xoa) ở `phanHe` theo bảng quyền. */
 export function duocPhep(vai, phanHe, hanhDong, giaTri = trangThai.gia_tri) {
-  return vai === "superadmin" || (giaTri[`mq_${phanHe}_${hanhDong}`] || []).includes(vai);
+  if (vai === "superadmin") return true;
+  const ds = giaTri[`mq_${phanHe}_${hanhDong}`];
+  // Chưa nạp được cài đặt: tạm theo tầng quản lý (mặc định của Thêm / Sửa / Xoá); backend vẫn là chốt chặn.
+  return Array.isArray(ds) ? ds.includes(vai) : ["admin", "center_manager", "training_manager"].includes(vai);
 }
 
 export function datGiaTri(giaTri) {
