@@ -217,8 +217,12 @@ function MaTranQuyen({ ds, vai, hanhDong, nhap, duocSua, onDoi }) {
 }
 
 /** Tạo / đổi tên / xoá vai trò (11/12/2026). Vai có sẵn chỉ đổi tên hiển thị; vai mới tạm có đủ quyền. */
+const PHAM_VI = [["toan", "Toàn trung tâm"], ["lop_minh", "Chỉ lớp mình dạy"]];
+
 function VaiTro({ ds, duocSua, onDoi }) {
   const [ten, setTen] = useState("");
+  // Phạm vi dữ liệu của vai tự tạo (11/12/2026): bảng quyền nói được làm GÌ, phạm vi nói trên dữ liệu NÀO.
+  const [phamVi, setPhamVi] = useState("toan");
   const [sua, setSua] = useState(null); // {id, hien_thi}
   const [loi, setLoi] = useState("");
   const [dang, setDang] = useState(false);
@@ -228,11 +232,12 @@ function VaiTro({ ds, duocSua, onDoi }) {
     try { await viec(); await onDoi(); return true; } catch (e) { setLoi(loiApi(e, macDinh)); return false; } finally { setDang(false); }
   };
   const tao = async () => {
-    if (await goi(() => apiClient.post("/roles/roles/", { display_name: ten.trim() }), "Không tạo được vai trò.")) setTen("");
+    if (await goi(() => apiClient.post("/roles/roles/", { display_name: ten.trim(), pham_vi: phamVi }), "Không tạo được vai trò.")) setTen("");
   };
   const luuTen = async () => {
     if (await goi(() => apiClient.patch(`/roles/roles/${sua.id}/`, { display_name: sua.hien_thi.trim() }), "Không đổi được tên.")) setSua(null);
   };
+  const doiPhamVi = (v, moi) => goi(() => apiClient.patch(`/roles/roles/${v.id}/`, { pham_vi: moi }), "Không đổi được phạm vi.");
   const xoa = async () => {
     const v = hoiXoa; setHoiXoa(null);
     await goi(() => apiClient.delete(`/roles/roles/${v.id}/`), "Không xoá được vai trò.");
@@ -243,13 +248,16 @@ function VaiTro({ ds, duocSua, onDoi }) {
       <p style={{ marginTop: 0, color: "#5B616B", fontSize: 13.5 }}>
         Vai có sẵn của hệ thống chỉ đổi được tên hiển thị. Vai mới tạo tạm thời có đủ quyền Xem / Thêm / Sửa / Xoá ở mọi phân hệ —
         bỏ tích ở tab “Quyền Xem / Thêm / Sửa / Xoá”. Gán vai cho nhân sự ở Hành chính - Nhân sự › Sửa thông tin.
+        <br />
+        <b>Phạm vi</b> của vai tự tạo: “Toàn trung tâm” thấy học sinh, lớp, ca dạy, báo cáo của cả trung tâm; “Chỉ lớp mình dạy”
+        chỉ thấy lớp và ca được gán như một giáo viên. Vai tự tạo không có quyền duyệt / ký của quản lý.
       </p>
       {loi ? <div style={{ color: "#B91C1C", marginBottom: 10, fontSize: 13.5 }}>{loi}</div> : null}
       <div style={{ overflowX: "auto" }}>
-        <table style={{ borderCollapse: "collapse", width: "100%", minWidth: 560, fontSize: 13.5 }}>
+        <table style={{ borderCollapse: "collapse", width: "100%", minWidth: 720, fontSize: 13.5 }}>
           <thead>
             <tr style={{ textAlign: "left" }}>
-              {["Tên vai trò", "Mã", "Loại", "Số tài khoản", ""].map((h) => (
+              {["Tên vai trò", "Mã", "Loại", "Phạm vi dữ liệu", "Số tài khoản", ""].map((h) => (
                 <th key={h} style={{ padding: "8px 6px", borderBottom: "2px solid #eadfce" }}>{h}</th>
               ))}
             </tr>
@@ -264,6 +272,14 @@ function VaiTro({ ds, duocSua, onDoi }) {
                 </td>
                 <td style={{ padding: "8px 6px", color: "#5B616B" }}>{v.ten}</td>
                 <td style={{ padding: "8px 6px" }}>{v.he_thong ? <Badge>Có sẵn</Badge> : <Badge tone="orange">Tự tạo</Badge>}</td>
+                <td style={{ padding: "8px 6px" }}>
+                  {v.he_thong ? <span style={{ color: "#8A7C6E" }}>theo vai có sẵn</span> : (
+                    <select value={v.pham_vi || "toan"} disabled={!duocSua || dang} aria-label={`Phạm vi của ${v.hien_thi}`}
+                            style={{ ...oNhap, minWidth: 170, padding: "6px 8px" }} onChange={(e) => doiPhamVi(v, e.target.value)}>
+                      {PHAM_VI.map(([k, t]) => <option key={k} value={k}>{t}</option>)}
+                    </select>
+                  )}
+                </td>
                 <td style={{ padding: "8px 6px" }}>{v.so_nguoi}</td>
                 <td style={{ padding: "8px 6px", textAlign: "right", whiteSpace: "nowrap" }}>
                   {!duocSua ? null : sua?.id === v.id ? (
@@ -290,6 +306,10 @@ function VaiTro({ ds, duocSua, onDoi }) {
       {duocSua ? (
         <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginTop: 14, alignItems: "center" }}>
           <input style={oNhap} value={ten} onChange={(e) => setTen(e.target.value)} placeholder="Tên vai trò mới, vd. Trợ giảng" aria-label="Tên vai trò mới" />
+          <select value={phamVi} onChange={(e) => setPhamVi(e.target.value)} aria-label="Phạm vi dữ liệu của vai mới"
+                  style={{ ...oNhap, minWidth: 170 }}>
+            {PHAM_VI.map(([k, t]) => <option key={k} value={k}>{t}</option>)}
+          </select>
           <Button variant="primary" disabled={dang || !ten.trim()} onClick={tao}>Thêm vai trò</Button>
         </div>
       ) : null}
