@@ -56,11 +56,31 @@ export function vaiCo(khoa, giaTri = trangThai.gia_tri) {
   return ["superadmin", ...(giaTri[khoa] || MAC_DINH[khoa] || []).filter((v) => v !== "superadmin")];
 }
 
+// Hợp các ô của bảng quyền: [[phân hệ, hành động], …] -> danh sách vai (luôn gồm superadmin).
+function hopO(g, o) {
+  return [...new Set(["superadmin", ...o.flatMap(([ph, hd]) => g[`mq_${ph}_${hd}`] || [])])];
+}
+const TIEN = ["hoc_phi", "thu_chi", "bang_luong"];
+const GHI = ["them", "sua", "xoa"];
+
 function apDungQuyen(g) {
-  thayTaiCho(ROUTE_PERMISSIONS.financeWrite, vaiCo("q_ghi_tai_chinh", g));
   thayTaiCho(ROUTE_PERMISSIONS.financeApprove, vaiCo("q_duyet_tai_chinh", g));
-  thayTaiCho(ROUTE_PERMISSIONS.payrollEdit, vaiCo("q_sua_luong", g));
   thayTaiCho(ROUTE_PERMISSIONS.kpiAdmin, vaiCo("q_cham_thi_dua", g));
+  if (Array.isArray(g.mq_hoc_phi_xem)) {
+    // Đợt 4 (11/12/2026): tài chính theo bảng quyền — khớp users/permissions.py (is_finance_writer / is_payroll_editor /
+    // is_finance_user). Màn Tài chính còn dùng MỘT cờ ghi chung cho học phí + thu chi; backend chặn riêng từng phân hệ.
+    thayTaiCho(ROUTE_PERMISSIONS.financeWrite, hopO(g, ["hoc_phi", "thu_chi"].flatMap((ph) => GHI.map((hd) => [ph, hd]))));
+    thayTaiCho(ROUTE_PERMISSIONS.payrollEdit, hopO(g, GHI.map((hd) => ["bang_luong", hd])));
+    const xemTc = hopO(g, TIEN.flatMap((ph) => ["xem", ...GHI].map((hd) => [ph, hd])));
+    thayTaiCho(ROUTE_PERMISSIONS.finance, xemTc);
+    thayTaiCho(ROUTE_PERMISSIONS.financeMenu, xemTc);
+    thayTaiCho(VAI_DUYET_CAP_1, vaiCo("q_duyet_bc_cap1", g));
+    thayTaiCho(VAI_DUYET_CAP_2, vaiCo("q_duyet_bc_cap2", g));
+    return;
+  }
+  // Chưa nạp được bảng quyền (lỗi mạng): theo các quyền tài chính cũ / mặc định.
+  thayTaiCho(ROUTE_PERMISSIONS.financeWrite, vaiCo("q_ghi_tai_chinh", g));
+  thayTaiCho(ROUTE_PERMISSIONS.payrollEdit, vaiCo("q_sua_luong", g));
   // Khớp backend is_finance_user: xem ∪ ghi ∪ sửa lương.
   const xem = [...new Set([...vaiCo("q_xem_tai_chinh", g), ...vaiCo("q_ghi_tai_chinh", g), ...vaiCo("q_sua_luong", g)])];
   thayTaiCho(ROUTE_PERMISSIONS.finance, xem);
