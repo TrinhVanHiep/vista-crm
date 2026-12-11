@@ -59,7 +59,7 @@ import {
 import { CenterField, useAutoCenter } from "../utils/centerField";
 import styles from "../styles/calendarDetail.module.css";
 import "../styles/vista4.css";
-import { vaiCo } from "../utils/caiDat";
+import { duocPhep, vaiCo } from "../utils/caiDat";
 
 const monthOptions = Array.from({ length: 12 }, (_, index) => ({
   value: index + 1,
@@ -798,7 +798,8 @@ function CalendarDetail() {
     Number(s.teacher) !== Number(user.teacher_id);
   const laQuanTriLich = VAI_QUAN_TRI.includes(role);
   const [gvNuocNgoai, setGvNuocNgoai] = useState([]);
-  const canManageSessions = VAI_QUAN_TRI.includes(role);
+  // 11/12/2026: theo bảng quyền — xoá / huỷ / dời ca là ô “Lịch & ca dạy — Xoá”.
+  const canManageSessions = duocPhep(role, "lich_ca_day", "xoa", VAI_QUAN_TRI);
   // Phân quyền duyệt đơn nhân sự (mirror backend staff_requests._can_review).
   const isAdminRole = VAI_QUAN_TRI.includes(role);
   // Vai phụ trách từng loại đơn theo Cài đặt › Giao việc (13/11/2026).
@@ -814,7 +815,7 @@ function CalendarDetail() {
   const canReviewProposal = canReviewStaffType("proposal");
   // Cả tầng quản trị (gồm QLCS, QLĐT) — 19/10/2026: thiếu 2 vai quản lý nên form Sửa ca của họ
   // không tải được lớp / giáo viên (ô chọn rỗng), không đổi được người dạy.
-  const canCreateTeachingPlan = [...VAI_QUAN_TRI, "teacher", "staff"].includes(role);
+  const canCreateTeachingPlan = duocPhep(role, "lich_ca_day", "them", [...VAI_QUAN_TRI, "teacher", "staff"]);
   // Quản lý cơ sở / đào tạo cũng phải đổi được người dạy ca (15/10/2026) — trước chỉ admin/nhân viên.
   const canSelectTeacherForCreate = [...VAI_QUAN_TRI, "staff"].includes(role);
   const canSubmitTeachingPlan = ["teacher", "staff"].includes(role);

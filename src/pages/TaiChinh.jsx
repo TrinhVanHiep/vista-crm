@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { useAuth } from "../auth/AuthProvider";
 import { ROUTE_PERMISSIONS } from "../auth/permissions";
+import { duocPhep } from "../utils/caiDat";
 import DoiSoatThuChi from "../components/finance/DoiSoatThuChi";
 import DongSo from "../components/finance/DongSo";
 import ThuKhac from "../components/finance/ThuKhac";
@@ -37,7 +38,7 @@ const PHAN_HE = [
 const THANG = Array.from({ length: 12 }, (_, i) => i + 1);
 
 export default function TaiChinh() {
-  const { user, hasRole } = useAuth();
+  const { user, role, hasRole } = useAuth();
   const bayGio = useMemo(() => new Date(), []);
   // Quản lý cơ sở / quản lý đào tạo: chỉ xem, và không thấy Tổng quan (dòng
   // tiền, hiệu suất kinh doanh). Backend chặn tương ứng — ẩn ở đây để họ không
@@ -46,6 +47,11 @@ export default function TaiChinh() {
   const rieng = Boolean(user?.quyen_ghi_tai_chinh);
   const coQuyenTaiChinh = rieng || hasRole(ROUTE_PERMISSIONS.finance);
   const coTheGhi = !!user && (user.is_superuser || rieng || hasRole(ROUTE_PERMISSIONS.financeWrite));
+  // 11/12/2026: nút ghi của từng tab theo đúng phân hệ trong bảng quyền (backend đã chặn riêng từ đợt 4).
+  const ghiTheoBang = (ph) => !!user && (user.is_superuser || rieng
+    || duocPhep(role, ph, "them", ROUTE_PERMISSIONS.financeWrite) || duocPhep(role, ph, "sua", ROUTE_PERMISSIONS.financeWrite));
+  const coGhiHocPhi = ghiTheoBang("hoc_phi");
+  const coGhiThuChi = ghiTheoBang("thu_chi");
   const xemTongQuan = !!user && (user.is_superuser || rieng || hasRole(ROUTE_PERMISSIONS.financeOverview));
   const phanHe = PHAN_HE.filter(([ma]) => (
     ma === "overview" ? xemTongQuan : coQuyenTaiChinh
@@ -144,17 +150,17 @@ export default function TaiChinh() {
 
       {tab === "tuition" ? (
         <HocPhiCongNo
-          thang={thang} nam={nam} laQuanTri={laQuanTri} coTheGhi={coTheGhi}
+          thang={thang} nam={nam} laQuanTri={laQuanTri} coTheGhi={coGhiHocPhi}
           onNotice={setThongBao}
         />
       ) : null}
 
       {tab === "doi-soat" ? (
-        <DoiSoatThuChi thang={thang} nam={nam} coTheGhi={coTheGhi} laQuanTri={laQuanTri} onNotice={setThongBao} />
+        <DoiSoatThuChi thang={thang} nam={nam} coTheGhi={coGhiThuChi} laQuanTri={laQuanTri} onNotice={setThongBao} />
       ) : null}
 
       {tab === "ledger" ? (
-        <SoGiaoDich thang={thang} nam={nam} coTheGhi={coTheGhi} onNotice={setThongBao} />
+        <SoGiaoDich thang={thang} nam={nam} coTheGhi={coGhiThuChi} onNotice={setThongBao} />
       ) : null}
 
       {tab === "report" ? (
@@ -181,7 +187,7 @@ export default function TaiChinh() {
           </details>
           {xemTongQuan ? <BaoCaoKqkd thang={thang} nam={nam} /> : null}
           <DongSo
-            thang={thang} nam={nam} laQuanTri={laQuanTri} coTheGhi={coTheGhi}
+            thang={thang} nam={nam} laQuanTri={laQuanTri} coTheGhi={coGhiThuChi}
             onNotice={setThongBao}
           />
           {xemTongQuan ? (
@@ -194,7 +200,7 @@ export default function TaiChinh() {
       ) : null}
 
       {tab === "income" ? (
-        <ThuKhac thang={thang} nam={nam} coTheGhi={coTheGhi} onNotice={setThongBao} />
+        <ThuKhac thang={thang} nam={nam} coTheGhi={coGhiThuChi} onNotice={setThongBao} />
       ) : null}
 
       {tab === "payroll" ? (

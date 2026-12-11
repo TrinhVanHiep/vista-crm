@@ -150,11 +150,12 @@ function apDungMaTran(g) {
 }
 
 /** Người đang đăng nhập có quyền `hanhDong` (xem / them / sua / xoa) ở `phanHe` theo bảng quyền. */
-export function duocPhep(vai, phanHe, hanhDong, giaTri = trangThai.gia_tri) {
+export function duocPhep(vai, phanHe, hanhDong, macDinh = ["admin", "center_manager", "training_manager"],
+  giaTri = trangThai.gia_tri) {
   if (vai === "superadmin") return true;
   const ds = giaTri[`mq_${phanHe}_${hanhDong}`];
-  // Chưa nạp được cài đặt: tạm theo tầng quản lý (mặc định của Thêm / Sửa / Xoá); backend vẫn là chốt chặn.
-  return Array.isArray(ds) ? ds.includes(vai) : ["admin", "center_manager", "training_manager"].includes(vai);
+  // Chưa nạp được cài đặt (lỗi mạng): theo `macDinh` — luật trước khi có bảng; backend vẫn là chốt chặn.
+  return Array.isArray(ds) ? ds.includes(vai) : macDinh.includes(vai);
 }
 
 export function datGiaTri(giaTri) {
