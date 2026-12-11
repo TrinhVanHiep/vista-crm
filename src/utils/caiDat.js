@@ -119,6 +119,29 @@ const ROUTE_THEO_PHAN_HE = {
   ket_qua_hoc_tap: ["studentLearningReport", "parentReport"],
   cai_dat: ["settings"],
 };
+/**
+ * Menu GOM nhiều việc (11/12/2026): danh sách vai gốc của route có cả vai vào vì lý do khác (designer vào “Báo cáo”
+ * để làm báo cáo truyền thông, học viên vào bảng điểm của mình…), nên không thay cả danh sách bằng ô “Xem”.
+ * Chỉ áp phần CHÊNH so với mặc định: vai bị bỏ tích -> gỡ khỏi menu; vai được thêm tích -> thêm vào menu.
+ * “Lịch làm việc” không nằm đây: lịch công tác cá nhân thì nhân sự nào cũng có.
+ */
+const ROUTE_HON_HOP = {
+  dailyReport: "bao_cao_ca",
+  monthlyReports: "bao_cao_ca",
+  emulation: "thi_dua",
+  studentLearningReport: "ket_qua_hoc_tap",
+  parentReport: "ket_qua_hoc_tap",
+  monthlyScorecards: "ket_qua_hoc_tap",
+};
+// Bản chụp danh sách gốc (lúc nạp module) để mỗi lần áp bảng đều tính lại từ gốc.
+const ROUTE_GOC = Object.fromEntries(Object.keys(ROUTE_HON_HOP).map((r) => [r, [...ROUTE_PERMISSIONS[r]]]));
+let macDinhXem = {};
+
+/** Máy chủ gửi mặc định của các ô “Xem” (GET /cai-dat/ -> mac_dinh_xem). */
+export function datMacDinhXem(md) {
+  macDinhXem = md || {};
+}
+
 // Màn cá nhân mà nhân sự nào cũng có.
 const ROUTE_NHAN_SU = ["hoSo", "payslip", "employeeProfile", "documents"];
 let vaiTuTaoDaThem = [];
@@ -132,6 +155,15 @@ function apDungMaTran(g) {
   // Gỡ vai tự tạo của lần nạp trước (vai vừa bị bỏ tích / bị xoá) rồi thêm lại theo bảng hiện tại.
   Object.values(ROUTE_PERMISSIONS).forEach((m) => {
     vaiTuTaoDaThem.forEach((v) => { const i = m.indexOf(v); if (i >= 0) m.splice(i, 1); });
+  });
+  Object.entries(ROUTE_HON_HOP).forEach(([route, ph]) => {
+    const k = `mq_${ph}_xem`;
+    const hienTai = g[k];
+    const macDinh = macDinhXem[k];
+    if (!Array.isArray(hienTai) || !Array.isArray(macDinh)) return; // chưa nạp được: giữ danh sách gốc
+    const boTich = macDinh.filter((v) => !hienTai.includes(v));
+    const themTich = hienTai.filter((v) => !macDinh.includes(v));
+    thayTaiCho(ROUTE_PERMISSIONS[route], [...new Set([...ROUTE_GOC[route].filter((v) => !boTich.includes(v)), ...themTich])]);
   });
   Object.entries(ROUTE_THEO_PHAN_HE).forEach(([ph, routes]) => {
     (g[`mq_${ph}_xem`] || []).filter((v) => !VAI_HE_THONG.includes(v)).forEach((v) => {
@@ -171,7 +203,7 @@ let dangNap = null;
 export function napCaiDat(lai = false) {
   if (dangNap && !lai) return dangNap;
   dangNap = apiClient.get("/cai-dat/")
-    .then(({ data }) => { datGiaTri(data?.gia_tri); return data; })
+    .then(({ data }) => { datMacDinhXem(data?.mac_dinh_xem); datGiaTri(data?.gia_tri); return data; })
     // Lỗi mạng: dùng mặc định nhưng vẫn đánh dấu đã nạp, để RoleGuard không chờ mãi (trang trắng).
     .catch(() => { datGiaTri(trangThai.gia_tri); return null; });
   return dangNap;
