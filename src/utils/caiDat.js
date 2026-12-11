@@ -11,6 +11,7 @@ import { VAI_DUYET_CAP_1, VAI_DUYET_CAP_2 } from "./duyetBaoCao";
  */
 export const MAC_DINH = {
   hen_toi_da_ngay: 7,
+  thi_dua_han_nop_ngay: 0,
   han_an_han_ngay: 0,
   loi_tru_moi_loi: 1,
   loi_tru_toi_da: 10,

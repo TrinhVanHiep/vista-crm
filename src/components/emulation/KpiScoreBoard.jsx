@@ -247,7 +247,9 @@ export default function KpiScoreBoard({
   const daDuyet = phieu?.status === "approved";
   // Phiếu đã duyệt thì backend chặn tự chấm lại; khoá luôn ở giao diện để người
   // dùng không gõ xong mới nhận lỗi 403.
-  const chamDuocTuCham = canScoreSelf && !!phieu && !daDuyet;
+  // Hạn nộp phiếu (Cài đặt › Thời gian, 11/12/2026): quá hạn thì chủ phiếu không tự chấm / nộp nữa.
+  const quaHanNop = !!phieu?.qua_han_nop;
+  const chamDuocTuCham = canScoreSelf && !!phieu && !daDuyet && !quaHanNop;
   const suaDuocTuCham = chamDuocTuCham && dangCham;
   const chamDuocQuanLy = canScoreManager && !!phieu;
   const suaDuocQuanLy = chamDuocQuanLy && dangCham;
@@ -599,6 +601,13 @@ export default function KpiScoreBoard({
   {
     return (
       <>
+        {canScoreSelf && quaHanNop && !daDuyet ? (
+          <div className="alert red" role="status" style={{ marginBottom: 14 }}>
+            <span>🔒</span>
+            <div>Đã quá hạn nộp phiếu thi đua tháng này (hạn {String(phieu.han_nop || "").split("-").reverse().join("/")}) nên
+              không tự chấm / nộp được nữa. Liên hệ quản lý nếu cần bổ sung.</div>
+          </div>
+        ) : null}
         {loi ? (
           <div className="alert red" role="alert" style={{ marginBottom: 14 }}>
             <span>⚠️</span>
