@@ -246,8 +246,8 @@ function VaiTro({ ds, duocSua, onDoi }) {
   return (
     <Card title="Vai trò">
       <p style={{ marginTop: 0, color: "#5B616B", fontSize: 13.5 }}>
-        Vai có sẵn của hệ thống chỉ đổi được tên hiển thị. Vai mới tạo tạm thời có đủ quyền Xem / Thêm / Sửa / Xoá ở mọi phân hệ —
-        bỏ tích ở tab “Quyền Xem / Thêm / Sửa / Xoá”. Gán vai cho nhân sự ở Hành chính - Nhân sự › Sửa thông tin.
+        Vai có sẵn của hệ thống chỉ đổi được tên hiển thị. Vai mới tạo có đủ quyền Xem / Thêm / Sửa / Xoá ở mọi phân hệ
+        trừ “Cài đặt & vai trò” — chỉnh lại ở tab “Quyền Xem / Thêm / Sửa / Xoá”. Gán vai cho nhân sự ở Hành chính - Nhân sự › Sửa thông tin.
         <br />
         <b>Phạm vi</b> của vai tự tạo: “Toàn trung tâm” thấy học sinh, lớp, ca dạy, báo cáo của cả trung tâm; “Chỉ lớp mình dạy”
         chỉ thấy lớp và ca được gán như một giáo viên. Vai tự tạo không có quyền duyệt / ký của quản lý.
