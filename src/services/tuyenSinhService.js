@@ -1,0 +1,24 @@
+import apiClient from "./apiClient";
+
+/** Tuyển sinh giai đoạn 1 — backend giasu_online/tuyen_sinh (views.py). */
+const lay = (r) => r.data;
+
+export const layDanhMucTuyenSinh = () => apiClient.get("/tuyen-sinh/danh-muc/").then(lay);
+export const layTongQuanTuyenSinh = () => apiClient.get("/tuyen-sinh/tong-quan/").then(lay);
+export const layHoSoTuyenSinh = (params) => apiClient.get("/tuyen-sinh/ho-so/", { params }).then(lay);
+export const layChiTietHoSo = (id) => apiClient.get(`/tuyen-sinh/ho-so/${id}/`).then(lay);
+export const taoHoSoTuyenSinh = (d) => apiClient.post("/tuyen-sinh/ho-so/", d).then(lay);
+export const suaHoSoTuyenSinh = (id, d) => apiClient.patch(`/tuyen-sinh/ho-so/${id}/`, d).then(lay);
+/** hanhDong: trang-thai | phan-cong | lien-quan | go-lien-quan | dau-vao | ghi-chu | dat-demo */
+export const hanhDongHoSo = (id, hanhDong, d) => apiClient.post(`/tuyen-sinh/ho-so/${id}/${hanhDong}/`, d).then(lay);
+export const ghiKetQuaDemo = (id, d) => apiClient.post(`/tuyen-sinh/demo/${id}/ket-qua/`, d).then(lay);
+export const layLichDemo = (params) => apiClient.get("/tuyen-sinh/lich-demo/", { params }).then(lay);
+
+export const loiTuyenSinh = (e, macDinh) => {
+  const d = e?.response?.data;
+  if (d && typeof d === "object") {
+    const v = d.detail || Object.values(d)[0];
+    return Array.isArray(v) ? String(v[0]) : String(v || macDinh);
+  }
+  return macDinh;
+};

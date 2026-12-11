@@ -146,6 +146,17 @@ const navItems = [
     ),
   },
   {
+    label: "Tuyển sinh",
+    to: "/tuyen-sinh",
+    allowedRoles: ROUTE_PERMISSIONS.tuyenSinh,
+    icon: navIcon(
+      <>
+        <circle cx="10" cy="8" r="3.5" />
+        <path d="M3.5 20a6.5 6.5 0 0 1 13 0M18 8v6m-3-3h6" />
+      </>,
+    ),
+  },
+  {
     label: "Thi đua quản lý",
     to: "/thi-dua-quan-ly",
     allowedRoles: ROUTE_PERMISSIONS.thiDuaQuanLy,

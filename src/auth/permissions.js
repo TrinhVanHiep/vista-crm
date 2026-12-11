@@ -71,6 +71,8 @@ export const ROUTE_PERMISSIONS = {
   financeOverview: ['superadmin', 'admin', 'accountant'],
   documents: ['superadmin', 'admin', 'teacher', 'staff', 'center_manager', 'training_manager', 'designer', 'accountant'],
   settings: [...VAI_QUAN_TRI],
+  // Tuyển sinh (11/12/2026) — theo ô “Tuyển sinh — Xem” của bảng quyền (utils/caiDat.js ROUTE_THEO_BANG).
+  tuyenSinh: [...VAI_QUAN_TRI, 'teacher', 'staff', 'accountant'],
   accounts: [...VAI_QUAN_TRI],
   media: ['superadmin', 'admin', 'staff', 'teacher', 'center_manager', 'training_manager', 'designer'],
   // Cửa vào /finance. Tab Học phí 2026 (mở cho cả staff) đã gộp vào Học phí &

@@ -16,6 +16,7 @@ const ROUTE_ORDER = [
   { path: '/truyen-thong', allowedRoles: ROUTE_PERMISSIONS.media },
   { path: '/kho-tai-lieu', allowedRoles: ROUTE_PERMISSIONS.documents },
   { path: '/cai-dat', allowedRoles: ROUTE_PERMISSIONS.settings },
+  { path: '/tuyen-sinh', allowedRoles: ROUTE_PERMISSIONS.tuyenSinh },
   { path: '/students', allowedRoles: ROUTE_PERMISSIONS.students },
   { path: '/chuong-trinh', allowedRoles: ROUTE_PERMISSIONS.programs },
   { path: '/classrooms/:classroomId', allowedRoles: ROUTE_PERMISSIONS.programs },

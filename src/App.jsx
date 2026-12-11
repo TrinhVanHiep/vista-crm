@@ -15,6 +15,7 @@ import MonthlyReports from './pages/MonthlyReports.jsx';
 import DailyReport from './pages/DailyReport.jsx';
 import ComingSoon from './pages/ComingSoon.jsx';
 import CaiDat from './pages/CaiDat.jsx';
+import TuyenSinh from './pages/TuyenSinh.jsx';
 import MediaPlan from './pages/MediaPlan.jsx';
 import Finance from './pages/Finance.jsx';
 import TaiChinh from './pages/TaiChinh.jsx';
@@ -267,6 +268,14 @@ function App() {
             element={
               <RoleGuard allowedRoles={ROUTE_PERMISSIONS.documents}>
                 <ComingSoon />
+              </RoleGuard>
+            }
+          />
+          <Route
+            path="tuyen-sinh"
+            element={
+              <RoleGuard allowedRoles={ROUTE_PERMISSIONS.tuyenSinh}>
+                <TuyenSinh />
               </RoleGuard>
             }
           />

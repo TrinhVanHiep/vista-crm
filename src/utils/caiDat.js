@@ -102,6 +102,7 @@ const ROUTE_THEO_BANG = {
   classManager: ["lop_hoc", "sua"],
   teachers: ["nhan_su", "xem"],
   accounts: ["nhan_su", "them"],
+  tuyenSinh: ["tuyen_sinh", "xem"],
 };
 const VAI_HE_THONG = ["superadmin", "admin", "center_manager", "training_manager", "teacher", "staff",
   "accountant", "designer", "student", "parent"];
