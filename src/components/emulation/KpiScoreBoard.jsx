@@ -213,8 +213,10 @@ export default function KpiScoreBoard({
     // ensure/ vừa lấy vừa tạo phiếu kèm đủ dòng tiêu chí và 3 ô ký, nên giao
     // diện không phải xử lý trường hợp "dòng chưa tồn tại".
     Promise.all([
-      apiClient.get("/kpi-frame/"),
-      apiClient.get("/kpi-frame/adjustment-rules/"),
+      // PHẢI gửi kèm kỳ (11/12/2026): không gửi thì máy chủ trả KHUNG GỐC, mà phiếu của tháng có khung riêng lại
+      // mang tiêu chí của khung tháng đó (id khác) -> ô nhập và dòng điểm lệch nhau, bấm Lưu báo “chưa có thay đổi”.
+      apiClient.get("/kpi-frame/", { params: { month, year } }),
+      apiClient.get("/kpi-frame/adjustment-rules/", { params: { month, year } }),
       apiClient.post("/kpi-reports/ensure/", { month, year }),
     ])
       .then(([khungRes, quyTacRes, phieuRes]) => {
