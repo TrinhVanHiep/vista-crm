@@ -1,4 +1,5 @@
-import { useLayoutEffect, useRef } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { CAO_TRANG, CO_VAN_TU_DONG, PX_MOI_PT } from "../utils/coChuBaoCao";
 import "../styles/parentReport.css";
 
 /* ==========================================================================
@@ -186,7 +187,10 @@ function ExamHistory({ rows }) {
   );
 }
 
-export default function ParentReportSheet({ v }) {
+const LE_DAU = 34;    // khoảng trắng đầu trang 2 trở đi
+const LE_CHAN = 62;   // chừa chân trang (trang cuối có dòng chân phiếu)
+
+export default function ParentReportSheet({ v, coVan = "auto" }) {
   const units = (v.units || []).slice(0, 8);
   const skills = v.skills || [];
   // Chỉ dựng lộ trình theo tháng khi backend thực sự trả về 12 mốc; phiếu cũ
@@ -211,65 +215,59 @@ export default function ParentReportSheet({ v }) {
   let _stt = 0;
   const stt = () => ++_stt;
 
-  // Nhận xét của giáo viên là văn bản gõ tay, dài ngắn tuỳ em, nên hàng
-  // "Nhận xét / Định hướng / Phụ huynh" không thể đóng khung cứng. Đo chiều cao
-  // THẬT của hàng đó rồi đẩy hàng dưới (vinh danh + chữ ký) và chân phiếu xuống
-  // theo, đồng thời nới chiều cao cả tờ. Không làm bước này thì hoặc chữ tràn
-  // đè lên nhau, hoặc phải cắt bớt nhận xét của giáo viên.
+  // ---- DÀN TRANG (14/12/2026, chủ TT: in ra chữ quá bé -> in 2 trang, lời văn cỡ 12–13, tự dàn theo độ dài) ----
+  // Tờ phiếu giờ là một dải dọc gồm nhiều "trang" cao CAO_TRANG (đơn vị px của bản thiết kế 1055px; khi in thu
+  // 0,7 lần thì mỗi trang đúng bằng vùng in của A4 dọc lề 6mm). Phần số liệu – biểu đồ giữ toạ độ cũ ở đầu trang 1.
+  // Phần LỜI VĂN (nhận xét, định hướng, phụ huynh, vinh danh, chữ ký) nằm trong .pr2-van, xếp nối tiếp nhau ngay dưới
+  // phần số liệu với cỡ chữ --cv. Khối nào không còn vừa trang đang xếp thì đẩy nguyên khối sang đầu trang sau (không
+  // cắt đôi một khối). "Tự động" = thử từ cỡ 13 nhỏ dần tới 10,5 và lấy cỡ LỚN NHẤT mà cả phiếu vừa 2 trang.
   const refPhieu = useRef(null);
+  const [, veLai] = useState(0);
+  useEffect(() => {
+    // Phông chữ tải xong thì bề cao dòng đổi -> đo lại, kẻo dàn trang theo phông dự phòng.
+    let con = true;
+    document.fonts?.ready?.then(() => { if (con) veLai((n) => n + 1); });
+    return () => { con = false; };
+  }, []);
   useLayoutEffect(() => {
     const el = refPhieu.current;
-    if (!el) return;
-    const doc = (sel) => {
-      const e = el.querySelector(sel);
-      return e ? e.offsetTop + e.offsetHeight : 0;
+    const van = el?.querySelector(".pr2-van");
+    if (!el || !van) return;
+    const khoi = [...van.querySelectorAll("[data-khoi]")];
+    const dinhTo = () => el.getBoundingClientRect().top;
+    const dan = (pt) => {
+      el.style.setProperty("--cv", `${(pt * PX_MOI_PT).toFixed(2)}px`);
+      khoi.forEach((k) => { k.style.marginTop = ""; });
+      let trang = 1;
+      for (const k of khoi) {
+        let tren = k.getBoundingClientRect().top - dinhTo();
+        const cao = k.offsetHeight;
+        const dauTrang = (trang - 1) * CAO_TRANG + (trang > 1 ? LE_DAU : 0);
+        if (tren + cao > trang * CAO_TRANG - LE_CHAN && tren > dauTrang + 1) {
+          const leSan = parseFloat(getComputedStyle(k).marginTop) || 0;
+          const dich = trang * CAO_TRANG + LE_DAU;
+          k.style.marginTop = `${leSan + dich - tren}px`;
+          trang += 1;
+          tren = dich;
+        }
+        // Một khối dài hơn cả trang (nhận xét cực dài): đành để nó chạy tiếp sang trang sau.
+        while (tren + cao > trang * CAO_TRANG - LE_CHAN + 1 && cao > CAO_TRANG - LE_DAU - LE_CHAN) trang += 1;
+      }
+      return trang;
     };
-    // Nhận xét dài thì cột hẹp 317px biến thành một dải cao ngoẵng, kéo cả tờ
-    // dài ra; tỉ lệ in phải co xuống (đo thật: 18 ý -> còn 54%, chữ bé đến mức
-    // khó đọc) trong khi hai cột bên cạnh gần như bỏ trống. Trải khối nhận xét
-    // hết bề ngang rồi xếp hai khối kia xuống dưới thì chữ giữ nguyên cỡ.
-    const c6 = el.querySelector(".pr2-c6");
-    const cao6 = c6 ? c6.offsetHeight : 0;
-    const caoKia = Math.max(
-      el.querySelector(".pr2-c7")?.offsetHeight || 0,
-      el.querySelector(".pr2-c8")?.offsetHeight || 0,
-    );
-    // Có nhận xét chung thì LUÔN dùng bố cục rộng: khối này chắc chắn cao hơn
-    // hai khối kia, và chủ dự án chốt (07/09/2026) nhận xét chung trải ngang,
-    // điểm mạnh / cần cải thiện chia hai cột bên dưới.
-    const coNhanXetChung = (v.teacherCommentList || []).length > 0;
-    const nhanXetDai = coNhanXetChung || cao6 > Math.max(caoKia * 1.6, 300);
-    el.classList.toggle("pr2-sheet--nhan-xet-dai", nhanXetDai);
-
-    if (nhanXetDai && c6) {
-      // Đặt TRƯỚC khi đo đáy hàng: hai khối kia vừa bị đẩy xuống nên đáy hàng
-      // phải tính lại theo vị trí mới.
-      el.style.setProperty("--y-c78", `${c6.offsetTop + c6.offsetHeight + 11}px`);
+    let soTrang;
+    if (coVan === "auto" || !Number(coVan)) {
+      let pt = CO_VAN_TU_DONG[0];
+      soTrang = dan(pt);
+      while (soTrang > 2 && pt > CO_VAN_TU_DONG[1]) { pt -= 0.25; soTrang = dan(pt); }
     } else {
-      el.style.removeProperty("--y-c78");
+      soTrang = dan(Number(coVan));
     }
-
-    const dayHang = Math.max(doc(".pr2-c6"), doc(".pr2-c7"), doc(".pr2-c8"));
-    if (!dayHang) return;
-    const KHE = 11;   // khe giữa hai hàng, giữ đúng nhịp của bản thiết kế
-    const CAO_KY = 132;
-    const yKy = dayHang + KHE;
-    el.style.setProperty("--y-c9", `${yKy}px`);
-    el.style.setProperty("--y-footer", `${yKy + CAO_KY + 24}px`);
-    const caoTo = yKy + CAO_KY + 24 + 46;
+    // Hụt 6px so với bội số trang: sát đúng mép là trình duyệt làm tròn rồi nhả thêm một trang trắng.
+    const caoTo = soTrang * CAO_TRANG - 6;
     el.style.height = `${caoTo}px`;
-
-    // Tỉ lệ thu nhỏ khi in, tính theo CẢ hai chiều để tờ luôn nằm gọn một trang
-    // A4 dù nhận xét dài tới đâu. Dùng zoom (không phải transform) vì transform
-    // chỉ thu nhỏ lúc vẽ, còn khi chia trang trình duyệt vẫn tính theo kích
-    // thước gốc — đó là lý do bản in luôn ra hai trang.
-    const PX_MM = 96 / 25.4;
-    const LE = 6;                        // khớp @page margin
-    const rongIn = (210 - 2 * LE) * PX_MM;
-    const caoIn = (297 - 2 * LE) * PX_MM;
-    // Chừa 2%: Chrome làm tròn khi chia trang, sát quá là rớt sang trang sau.
-    const tyLe = Math.min(rongIn / el.offsetWidth, caoIn / caoTo) * 0.98;
-    el.style.setProperty("--ty-le-in", String(Math.min(tyLe, 1).toFixed(4)));
+    el.style.setProperty("--y-footer", `${caoTo - 46}px`);
+    el.dataset.soTrang = String(soTrang);
   });
   const baiDangHoc = units.find((u) => u.state === "current") || null;
   const kyThiThangNay = diemThiThang.find((x) => x.isCurrent) || null;
@@ -285,6 +283,25 @@ export default function ParentReportSheet({ v }) {
     ["ident-5", "Cấp độ:", v.levelName],
     ["ident-6", "Cơ sở:", v.centerName],
   ];
+
+  const hopNhanXet = (
+    <div className="pr2-c6__hop">
+      <div className="pr2-cbox good">
+        <img src={A + "ic-thumb.png"} alt="" />
+        <div className="pr2-cbox__list">
+          <b className="pr2-cbox__ten">Điểm mạnh</b>
+          {v.strengths.map((t, i) => (<div className="pr2-dot" key={i}><i /><span>{t}</span></div>))}
+        </div>
+      </div>
+      <div className="pr2-cbox warn">
+        <img src={A + "ic-growth.png"} alt="" />
+        <div className="pr2-cbox__list">
+          <b className="pr2-cbox__ten">Cần cải thiện</b>
+          {v.improvements.map((t, i) => (<div className="pr2-dot" key={i}><i /><span>{t}</span></div>))}
+        </div>
+      </div>
+    </div>
+  );
 
   return (
     <div
@@ -659,36 +676,26 @@ export default function ParentReportSheet({ v }) {
       </div>
       ) : null}
 
-      {/* 6. NHẬN XÉT GIÁO VIÊN */}
+      {/* ===== PHẦN LỜI VĂN: xếp nối tiếp, cỡ chữ --cv, tự ngắt trang theo từng [data-khoi] ===== */}
+      <div className="pr2-van">
+      {/* 6. NHẬN XÉT GIÁO VIÊN — mỗi ý nhận xét chung là một khối riêng nên phần này ngắt trang được giữa hai ý
+          (lấp chỗ trống cuối trang 1 thay vì đẩy cả mục sang trang 2). Tiêu đề luôn đi cùng khối đầu tiên để
+          không mồ côi ở cuối trang. */}
       <div className="pr2-card pr2-c6" data-screen-label="06">
-        <div className="pr2-card__hd"><span className="pr2-no">{stt()}</span><h2>NHẬN XÉT CỦA GIÁO VIÊN</h2></div>
-        <div style={{ padding: "9px 10px 0 11px" }}>
-          {/* Nhận xét chung đứng TRƯỚC hai hộp điểm mạnh / cần cải thiện: đây là
-              phần tổng kết của giáo viên, đọc trước rồi mới tới chi tiết. */}
+        <div data-khoi>
+          <div className="pr2-card__hd"><span className="pr2-no">{stt()}</span><h2>NHẬN XÉT CỦA GIÁO VIÊN</h2></div>
           {v.teacherCommentList.length ? (
-            <div className="pr2-cchung">
-              {v.teacherCommentList.map((t, i) => (
-                <div className="pr2-dot" key={i}><i /><span>{t}</span></div>
-              ))}
-            </div>
-          ) : null}
-          <div className="pr2-cbox good">
-            <img src={A + "ic-thumb.png"} alt="" />
-            <div className="pr2-cbox__list">
-              {v.strengths.map((t, i) => (<div className="pr2-dot" key={i}><i /><span>{t}</span></div>))}
-            </div>
-          </div>
-          <div className="pr2-cbox warn">
-            <img src={A + "ic-growth.png"} alt="" />
-            <div className="pr2-cbox__list">
-              {v.improvements.map((t, i) => (<div className="pr2-dot" key={i}><i /><span>{t}</span></div>))}
-            </div>
-          </div>
+            <div className="pr2-cchung"><div className="pr2-dot"><i /><span>{v.teacherCommentList[0]}</span></div></div>
+          ) : hopNhanXet}
         </div>
+        {v.teacherCommentList.slice(1).map((t, i) => (
+          <div className="pr2-cchung" data-khoi key={i}><div className="pr2-dot"><i /><span>{t}</span></div></div>
+        ))}
+        {v.teacherCommentList.length ? <div data-khoi>{hopNhanXet}</div> : null}
       </div>
 
       {/* 7. ĐỊNH HƯỚNG */}
-      <div className="pr2-card pr2-c7" data-screen-label="07">
+      <div className="pr2-card pr2-c7" data-khoi data-screen-label="07">
         <div className="pr2-card__hd"><span className="pr2-no">{stt()}</span><h2>ĐỊNH HƯỚNG PHÁT TRIỂN THÁNG TỚI</h2></div>
         <div className="pr2-c7__list">
           {v.nextMonth.map((t, i) => (<div className="pr2-tick" key={i}><i>✓</i><span>{t}</span></div>))}
@@ -696,7 +703,7 @@ export default function ParentReportSheet({ v }) {
       </div>
 
       {/* 8. PHỤ HUYNH ĐỒNG HÀNH */}
-      <div className="pr2-card pr2-c8" data-screen-label="08">
+      <div className="pr2-card pr2-c8" data-khoi data-screen-label="08">
         <div className="pr2-card__hd"><span className="pr2-no">{stt()}</span><h2>PHỤ HUYNH ĐỒNG HÀNH</h2></div>
         <div className="pr2-c8__body">
           <img src={A + "ic-hand.png"} alt="" />
@@ -712,6 +719,8 @@ export default function ParentReportSheet({ v }) {
         ) : null}
       </div>
 
+      {v.honorOn || v.certOn ? (
+      <div className="pr2-van__hang" data-khoi>
       {/* 9. VINH DANH */}
       {v.honorOn ? (
         <div className="pr2-card pr2-c9" data-screen-label="09">
@@ -742,8 +751,11 @@ export default function ParentReportSheet({ v }) {
         </div>
       ) : null}
 
+      </div>
+      ) : null}
+
       {/* CHỮ KÝ */}
-      <div className="pr2-card pr2-signs">
+      <div className="pr2-card pr2-signs" data-khoi>
         <div className="pr2-sign">
           <div className="pr2-sign__t">GIÁO VIÊN</div>
           <img src={A + "sig-teacher.png"} alt="" style={{ width: 115, height: 43, margin: "13px 0 0 31px" }} />
@@ -762,6 +774,8 @@ export default function ParentReportSheet({ v }) {
           <div className="pr2-sign__line" style={{ marginTop: 21 }} />
           <div className="pr2-sign__n ph">(Ký và ghi rõ họ tên)</div>
         </div>
+      </div>
+
       </div>
 
       {/* CHÂN PHIẾU */}

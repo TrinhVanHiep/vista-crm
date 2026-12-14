@@ -973,5 +973,13 @@
  "Mở lại kỳ (ghi lý do)": "Reopen period (reason required)",
  "Ghi khoản thu": "Record income",
  "Ngày thu": "Date received",
- "Tiền vào quỹ / tài khoản": "Deposit to fund / account"
+ "Tiền vào quỹ / tài khoản": "Deposit to fund / account",
+ "Cỡ chữ nhận xét": "Comment font size",
+ "Tự động (vừa 2 trang)": "Auto (fit 2 pages)",
+ "Cỡ 11": "Size 11",
+ "Cỡ 12": "Size 12",
+ "Cỡ 13": "Size 13",
+ "Cỡ 14": "Size 14",
+ "Điểm mạnh": "Strengths",
+ "Cần cải thiện": "Needs improvement"
 }

@@ -1,4 +1,4 @@
-import { useCoChuBaoCao } from "../utils/coChuBaoCao";
+import { CO_CHU_TRANG_DAU, useCoChuBaoCao } from "../utils/coChuBaoCao";
 import { ChonCoChu } from "./ParentReport";
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
@@ -89,7 +89,7 @@ export default function InPhieuCaLop() {
   };
 
   return (
-    <div className="pr2-root pr2-ca-lop" style={{ "--co-chu": coChu }}>
+    <div className="pr2-root pr2-ca-lop" style={{ "--co-chu": CO_CHU_TRANG_DAU }}>
       <div className="pr-toolbar pr-noprint pr2-noprint">
         <div className="pr-crumb">
           <Link to="/bao-cao-hoc-tap">Kết quả học tập</Link>
@@ -118,14 +118,14 @@ export default function InPhieuCaLop() {
         ) : null}
         {!dangTai && phieu.length ? (
           <div className="pr-note">
-            Mỗi em một trang A4. Bấm “In / Lưu PDF cả lớp”, ở mục Máy in chọn
+            Mỗi em 1–2 trang A4 (nên in hai mặt). Bấm “In / Lưu PDF cả lớp”, ở mục Máy in chọn
             “Lưu dưới dạng PDF” để ra một file PDF chung cho cả lớp.
           </div>
         ) : null}
       </div>
 
       {phieu.map((p) => (
-        <ParentReportSheet key={p.id} v={p.v} />
+        <ParentReportSheet key={p.id} v={p.v} coVan={coChu} />
       ))}
     </div>
   );

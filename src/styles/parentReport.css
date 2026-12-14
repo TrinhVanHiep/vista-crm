@@ -1,7 +1,9 @@
 /* ==========================================================================
    PHIẾU BÁO CÁO HỌC TẬP THÁNG — bản UI mới (khớp mẫu thiết kế 1055x1491)
    Dùng cùng src/pages/ParentReport.jsx qua component ParentReportSheet.jsx
-   Khổ gốc: 1055 x 1491 px (tỉ lệ A4). Khi in: thu theo --ty-le-in (≈0,63–0,70) để vừa MỘT trang A4 dọc.
+   Khổ gốc rộng 1055px. Khi in: thu 0,7 lần, mỗi trang A4 dọc cao 1538px bản thiết kế.
+   14/12/2026: in 2 TRANG — đầu trang 1 là phần số liệu (toạ độ tuyệt đối như cũ), tiếp theo là phần lời văn .pr2-van
+   xếp nối tiếp với cỡ chữ --cv (12–13pt trên giấy), tự ngắt trang theo khối. Xem khối “PHẦN LỜI VĂN” cuối file.
    11/12/2026: giáo viên báo bản in chữ quá bé -> nâng mọi cỡ chữ nhỏ của tờ phiếu ~22% (7–14px thành 8,5–15px).
    Cỡ chữ nhỏ (≤15px) nhân thêm biến --co-chu do người dùng chọn ở thanh công cụ (utils/coChuBaoCao.js): 0,9–1,1..
    ========================================================================== */
@@ -409,10 +411,10 @@
      cắt sang trang hai; đó là lý do bản in luôn ra 2 trang dù tính toán trên
      giấy nói là vừa. zoom thì thu nhỏ cả BỐ CỤC, nên chia trang mới đúng.
      0.708 = (210mm - 2x6mm lề) / 1055px. */
-  /* Tỉ lệ do ParentReportSheet.jsx tính theo chiều cao THẬT của tờ phiếu (nhận
-     xét dài ngắn tuỳ em nên chiều cao không cố định). 0.708 chỉ là mức dự phòng
-     khi vì lý do nào đó chưa tính được. */
-  .pr2-sheet { zoom:var(--ty-le-in, 0.708); box-shadow:none; }
+  /* 14/12/2026: tỉ lệ in CỐ ĐỊNH 0,7 (= TY_LE_IN trong utils/coChuBaoCao.js). Tờ phiếu dài nhiều trang, mỗi trang
+     cao CAO_TRANG px; ParentReportSheet.jsx đã tự đẩy từng khối lời văn sang đầu trang sau nên chỗ trình duyệt ngắt
+     trang luôn rơi vào khoảng trắng. overflow phải visible: khối bị cắt (overflow:hidden) có thể không được chia trang. */
+  .pr2-sheet { zoom:0.7; box-shadow:none; overflow:visible; background-image:none !important; }
   .pr2-root, .pr2-root * { -webkit-print-color-adjust:exact !important; print-color-adjust:exact !important; }
   /* In phiếu cả lớp (01/12/2026): mỗi tờ một trang A4, tờ cuối không ngắt để
      khỏi sinh trang trắng. */
@@ -507,33 +509,6 @@
 .pr2-sheet--khong-ky-nang .pr2-panel__note { font-size:calc(12px * var(--co-chu, 1)); line-height:1.45; }
 .pr2-sheet--khong-ky-nang .pr2-cbox__list .pr2-dot span { font-size:calc(12.5px * var(--co-chu, 1)); }
 
-/* ---------- Nhận xét dài: trải ngang thay vì kéo dọc ----------
-   Ba khối cuối vốn xếp 3 cột hẹp (317 / 305 / 323px). Nhận xét của giáo viên
-   dài ngắn tuỳ em; khi nó dài, cột hẹp biến thành dải cao ngoẵng kéo cả tờ dài
-   ra, buộc tỉ lệ in co xuống (đo thật: 18 ý -> 54%, chữ bé khó đọc) trong khi
-   hai cột bên cạnh gần như bỏ trống.
-   Lúc đó cho khối nhận xét trải hết bề ngang, hai khối còn lại xuống hàng dưới
-   chia đôi — chữ giữ nguyên cỡ, tờ ngắn lại. Vị trí hàng dưới do
-   ParentReportSheet.jsx đo và đẩy, nên không cần con số cứng ở đây. */
-.pr2-sheet--nhan-xet-dai .pr2-c6 { width: 973px; min-height: 0; }
-/* 11/12/2026 (giáo viên báo bản in chữ quá bé): bố cục này xếp ba khối thành hai hàng nên không cần giữ
-   chiều cao tối thiểu 166px của bản ba cột — khối ngắn thì thấp, tờ ngắn lại và tỉ lệ in lớn hơn. */
-.pr2-sheet--nhan-xet-dai .pr2-c7, .pr2-sheet--nhan-xet-dai .pr2-c8 { min-height: 104px; }
-/* Hai cột trong khối nhận xét: hộp "điểm mạnh" và "cần cải thiện" đứng cạnh
-   nhau thay vì chồng lên nhau — đây là chỗ tiết kiệm chiều cao nhiều nhất. */
-.pr2-sheet--nhan-xet-dai .pr2-c6 > div:last-child {
-  display: grid; grid-template-columns: 1fr 1fr; gap: 12px; align-items: start;
-}
-/* Nhận xét chung là phần TỔNG KẾT nên trải hết bề ngang, rồi mới tới hai cột
-   "điểm mạnh" và "cần cải thiện" bên dưới. Không có dòng này thì nó bị coi như
-   một ô của lưới, đứng thành cột trái còn hai hộp kia xếp lệch quanh nó. */
-.pr2-sheet--nhan-xet-dai .pr2-cchung { grid-column: 1 / -1; }
-.pr2-sheet--nhan-xet-dai .pr2-cbox.warn { margin-top: 0; }
-/* Hai khối còn lại xuống hàng dưới, chia đôi bề ngang. --y-c78 do JS đo và đặt
-   theo đáy thật của khối nhận xét. */
-.pr2-sheet--nhan-xet-dai .pr2-c7 { left: 41px;  top: var(--y-c78); width: 476px; }
-.pr2-sheet--nhan-xet-dai .pr2-c8 { left: 538px; top: var(--y-c78); width: 476px; }
-
 /* Nhận xét chung của giáo viên — phần tổng kết, đứng trước hai hộp điểm mạnh /
    cần cải thiện. Cột này có trong file nhập từ đầu nhưng chưa bao giờ được vẽ
    ra phiếu; đo trên file thật lớp 804 thì 16/16 em đều mất phần này. */
@@ -561,3 +536,83 @@
 .pr2-sheet .pr2-c6 .pr2-card__hd h2, .pr2-sheet .pr2-c7 .pr2-card__hd h2, .pr2-sheet .pr2-c8 .pr2-card__hd h2 {
   font-size:calc(12.5px * var(--co-chu, 1)); white-space:nowrap; letter-spacing:0;
 }
+
+/* ==========================================================================
+   PHẦN LỜI VĂN (.pr2-van) — 14/12/2026
+   Chủ TT: bản in chữ quá bé -> in 2 trang, lời văn cỡ 12–13, tự dàn theo độ dài nhận xét.
+   Các thẻ trong này KHÔNG đặt toạ độ tuyệt đối nữa mà xếp nối tiếp nhau, bắt đầu ngay dưới phần số liệu (--y-c6).
+   --cv = cỡ chữ lời văn tính bằng px bản thiết kế (in ra nhân 0,7), do ParentReportSheet.jsx đặt.
+   Mỗi phần tử [data-khoi] là một khối không cắt đôi khi ngắt trang.
+   ========================================================================== */
+.pr2-sheet { --cv:24.76px;
+  /* Vạch báo chỗ ngắt trang khi xem trên màn hình (không in). 1538px = CAO_TRANG. */
+  background-image:repeating-linear-gradient(to bottom, transparent 0, transparent 1536px, #D9CFC3 1536px, #D9CFC3 1538px); }
+.pr2-van { position:absolute; left:41px; top:var(--y-c6); width:973px; }
+.pr2-van .pr2-card { position:static; width:auto; height:auto; min-height:0; }
+.pr2-van [data-khoi] { margin-top:16px; }
+.pr2-van > .pr2-c6 > [data-khoi]:first-child, .pr2-van > [data-khoi]:first-child { margin-top:0; }
+.pr2-van .pr2-c6 { border:0; background:none; border-radius:0; }
+
+/* tiêu đề mục */
+.pr2-sheet .pr2-van .pr2-card__hd { height:auto; padding:10px 14px; gap:14px; }
+.pr2-sheet .pr2-van .pr2-card__hd h2 { font-size:calc(var(--cv) * .8); letter-spacing:.3px; white-space:normal; }
+.pr2-van .pr2-no { width:calc(var(--cv) * 1.15); height:calc(var(--cv) * 1.15); border-radius:7px; font-size:calc(var(--cv) * .72); }
+.pr2-van .pr2-c6 .pr2-card__hd { border:1px solid #F2E7DA; border-radius:12px; background:#fff; margin-bottom:14px; }
+
+/* chữ lời văn */
+.pr2-sheet .pr2-van .pr2-dot span, .pr2-sheet .pr2-van .pr2-tick span { font-size:var(--cv); line-height:1.42; color:#33302E; }
+.pr2-sheet .pr2-van .pr2-dot { gap:12px; }
+.pr2-sheet .pr2-van .pr2-dot i { width:7px; height:7px; margin-top:calc(var(--cv) * .71 - 3.5px); }
+.pr2-van .pr2-tick { display:flex; gap:12px; align-items:flex-start; }
+.pr2-sheet .pr2-van .pr2-tick i { width:calc(var(--cv) * .85); height:calc(var(--cv) * .85); font-size:calc(var(--cv) * .55);
+  margin-top:calc(var(--cv) * .28); }
+
+/* mục 6: nhận xét chung + hai hộp điểm mạnh / cần cải thiện (hai cột) */
+/* Nhận xét chung: mỗi ý một khối, KHÔNG đóng khung — khung mà ngắt giữa hai trang thì hở viền. */
+.pr2-van .pr2-cchung { padding:0 18px; margin-bottom:0; border:0; background:none; border-radius:0; }
+.pr2-van .pr2-cchung[data-khoi] { margin-top:9px; }
+.pr2-van .pr2-c6__hop { display:grid; grid-template-columns:1fr 1fr; gap:14px; align-items:stretch; }
+.pr2-van .pr2-cbox.good, .pr2-van .pr2-cbox.warn { margin-top:0; min-height:0; gap:14px; padding:14px 16px; border-radius:12px; }
+.pr2-van .pr2-cbox.good img { width:42px; height:45px; }
+.pr2-van .pr2-cbox.warn img { width:44px; height:49px; }
+.pr2-van .pr2-cbox__list { gap:6px; }
+.pr2-cbox__ten { display:none; }
+.pr2-van .pr2-cbox__ten { display:block; font-size:calc(var(--cv) * .8); font-weight:800; letter-spacing:.3px; text-transform:uppercase; color:#1A8A45; }
+.pr2-van .pr2-cbox.warn .pr2-cbox__ten { color:#F7610A; }
+
+/* mục 7, 8 */
+.pr2-van .pr2-c7__list { padding:14px 18px 16px; gap:8px; }
+.pr2-van .pr2-c8__body { gap:18px; padding:14px 18px 16px; align-items:flex-start; }
+.pr2-van .pr2-c8__body img { width:74px; height:66px; margin-top:4px; }
+.pr2-van .pr2-c8__list { gap:8px; }
+.pr2-van .pr2-c8__rule { margin:0 18px; }
+.pr2-van .pr2-c8__note { padding:10px 18px 14px; }
+.pr2-van .pr2-c8__note div { font-size:var(--cv); line-height:1.4; }
+.pr2-van .pr2-c8__note span { font-size:calc(var(--cv) * 1.1); }
+
+/* vinh danh + chứng nhận: chung một hàng */
+.pr2-van__hang { display:grid; grid-auto-flow:column; grid-auto-columns:1fr; gap:14px; }
+.pr2-van .pr2-c9 .pr2-card__hd, .pr2-van .pr2-c10 .pr2-card__hd { height:auto; padding:10px 14px; }
+.pr2-van .pr2-award, .pr2-van .pr2-cert { gap:16px; padding:10px 18px 14px; }
+.pr2-van .pr2-award__t { font-size:calc(var(--cv) * .9); line-height:1.5; }
+.pr2-van .pr2-award__p { font-size:calc(var(--cv) * .8); }
+.pr2-van .pr2-cert__t { font-size:calc(var(--cv) * .8); line-height:1.5; }
+.pr2-van .pr2-cert__t b { font-size:calc(var(--cv) * .9); }
+
+/* chữ ký: trải hết bề ngang, ba ô đều nhau */
+.pr2-van .pr2-signs { display:grid; grid-template-columns:repeat(3, 1fr); padding:6px 0 14px; }
+.pr2-van .pr2-sign { padding-top:12px; min-height:168px; }
+.pr2-van .pr2-sign img { align-self:center; margin-left:0 !important; }
+.pr2-van .pr2-sign__t { font-size:calc(var(--cv) * .72); }
+.pr2-van .pr2-sign__line { width:200px; }
+.pr2-van .pr2-sign__n { font-size:calc(var(--cv) * .8); }
+.pr2-van .pr2-sign__n.ph { font-size:calc(var(--cv) * .66); }
+.pr2-van .pr2-sign:last-child .pr2-sign__line:first-of-type { margin-top:62px !important; }
+
+/* chân phiếu luôn nằm ở đáy trang cuối */
+.pr2-footer b, .pr2-footer span { font-size:15px; }
+.pr2-footer em { font-size:15px; }
+
+/* Phần số liệu chạy cố định ở 110% (CO_CHU_TRANG_DAU): hai chỗ chật không chịu nổi mức đó. */
+.pr2-ident__val { font-size:14.5px; }                      /* họ tên dài rớt hai dòng, đè nhãn hàng dưới */
+.pr2-c2 .pr2-card__hd h2 { white-space:nowrap; }          /* “TỔNG QUAN KỸ NĂNG” rớt dòng */

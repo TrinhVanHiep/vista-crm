@@ -1,4 +1,4 @@
-import { MUC_CO_CHU, useCoChuBaoCao } from "../utils/coChuBaoCao";
+import { CO_CHU_TRANG_DAU, MUC_CO_CHU, useCoChuBaoCao } from "../utils/coChuBaoCao";
 import { useEffect, useMemo, useState } from "react";
 import { useParams, useNavigate, Link } from "react-router-dom";
 import {
@@ -521,10 +521,10 @@ export function dungPhieu(card, schema) {
 export function ChonCoChu({ coChu, onDoi }) {
   return (
     <label style={{ display: "inline-flex", alignItems: "center", gap: 6, fontSize: 13, fontWeight: 600, color: "#6B5B4A" }}>
-      Cỡ chữ
-      <select value={coChu} onChange={(e) => onDoi(e.target.value)} aria-label="Cỡ chữ của phiếu báo cáo"
+      Cỡ chữ nhận xét
+      <select value={coChu} onChange={(e) => onDoi(e.target.value)} aria-label="Cỡ chữ phần nhận xét của phiếu báo cáo"
               style={{ padding: "6px 8px", borderRadius: 8, border: "1px solid #d9cdb8", fontSize: 13, background: "#fff" }}>
-        {MUC_CO_CHU.map(([v, ten]) => <option key={v} value={v}>{`${ten} (${Math.round(v * 100)}%)`}</option>)}
+        {MUC_CO_CHU.map(([v, ten]) => <option key={v} value={v}>{ten}</option>)}
       </select>
     </label>
   );
@@ -846,7 +846,7 @@ export default function ParentReport() {
 
   return (
     // pr2-root là nền/khung của UI mới; pr2-noprint ẩn thanh công cụ khi in.
-    <div className="pr2-root" style={{ "--co-chu": coChu }}>
+    <div className="pr2-root" style={{ "--co-chu": CO_CHU_TRANG_DAU }}>
       {/* ---------- Thanh công cụ (không in) ---------- */}
       <div className="pr-toolbar pr-noprint pr2-noprint">
         <div className="pr-crumb">
@@ -889,7 +889,7 @@ export default function ParentReport() {
       {/* Toàn bộ phần hiển thị chuyển sang ParentReportSheet (UI mới do chủ dự
           án cung cấp). Logic đọc API và chuẩn hoá dữ liệu ở trên GIỮ NGUYÊN —
           component chỉ nhận view-model v đã dựng sẵn. */}
-      <ParentReportSheet v={v} />
+      <ParentReportSheet v={v} coVan={coChu} />
 
       {/* Form nhập nằm TRONG cùng phần tử bọc: JSX chỉ trả về được một gốc. */}
       {moForm ? (

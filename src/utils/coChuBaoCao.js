@@ -1,25 +1,34 @@
 import { useState } from "react";
 
 /**
- * Cỡ chữ của phiếu báo cáo học tập (11/12/2026, chủ TT: cho giáo viên tự chỉnh cỡ chữ để khỏi phải sửa giao diện
- * nhiều lần). Lưu theo trình duyệt; áp bằng biến CSS --co-chu trên .pr2-root (styles/parentReport.css nhân vào mọi
- * cỡ chữ nhỏ của tờ phiếu). Chữ càng to thì khối nhận xét càng cao, tờ dài ra và tỉ lệ in tự co lại để vẫn vừa một
- * trang A4.
+ * Cỡ chữ & dàn trang của phiếu báo cáo học tập.
+ *
+ * 14/12/2026, chủ TT: bản in một trang chữ quá bé (đo: ~5,7pt trên giấy) -> in 2 TRANG A4, phần lời văn (nhận xét,
+ * định hướng, phụ huynh đồng hành) cỡ 12–13, và tự dàn theo độ dài nhận xét của từng em.
+ * - Phần số liệu – biểu đồ (đầu trang 1) giữ bản thiết kế 1055px, khi in thu 0,7 lần; chữ nhỏ nhân CO_CHU_TRANG_DAU.
+ * - Phần lời văn dùng biến CSS --cv (px của bản thiết kế) do ParentReportSheet.jsx đặt: "Tự động" lấy cỡ lớn nhất
+ *   trong khoảng CO_VAN_TU_DONG mà cả phiếu vừa 2 trang; chọn tay thì theo đúng cỡ đã chọn (có thể sang trang 3).
  */
-// Trần 110%: đo trên phiếu đủ kỹ năng, từ 120% khối “Tổng quan kỹ năng” (cao cố định 216px) tràn 31px, đè lên hàng
-// dưới. Muốn to hơn nữa phải dàn lại tờ phiếu (hoặc in 2 trang) chứ không chỉ tăng cỡ chữ.
-export const MUC_CO_CHU = [[0.9, "Nhỏ"], [1, "Chuẩn"], [1.05, "Lớn"], [1.1, "Rất lớn"]];
-const KHOA = "vista_bao_cao_co_chu";
+export const TY_LE_IN = 0.7;                       // khớp .pr2-sheet { zoom } trong @media print
+// Vùng in của A4 dọc lề 6mm cao 285mm = 1077,2px; chia tỉ lệ in ra chiều cao một trang theo px bản thiết kế.
+export const CAO_TRANG = Math.floor(((297 - 12) * 96) / 25.4 / TY_LE_IN);
+export const PX_MOI_PT = 96 / 72 / TY_LE_IN;       // 1pt trên giấy = bấy nhiêu px bản thiết kế
+export const CO_VAN_TU_DONG = [13, 10.5];          // thử từ 13pt nhỏ dần tới 10,5pt
+// Trần 110%: đo trên phiếu đủ kỹ năng, từ 120% khối “Tổng quan kỹ năng” (cao cố định 216px) tràn 31px.
+export const CO_CHU_TRANG_DAU = 1.1;
+
+export const MUC_CO_CHU = [["auto", "Tự động (vừa 2 trang)"], [11, "Cỡ 11"], [12, "Cỡ 12"], [13, "Cỡ 13"], [14, "Cỡ 14"]];
+const KHOA = "vista_bao_cao_co_chu_van";
 
 export function useCoChuBaoCao() {
   const [coChu, setCoChu] = useState(() => {
-    const v = Number(localStorage.getItem(KHOA));
-    return MUC_CO_CHU.some(([m]) => m === v) ? v : 1;
+    const luu = localStorage.getItem(KHOA);
+    return MUC_CO_CHU.some(([m]) => String(m) === luu) && luu !== "auto" ? Number(luu) : "auto";
   });
   const dat = (v) => {
-    const so = Number(v);
-    setCoChu(so);
-    try { localStorage.setItem(KHOA, String(so)); } catch { /* trình duyệt chặn lưu: vẫn áp cho lần xem này */ }
+    const moi = v === "auto" ? "auto" : Number(v);
+    setCoChu(moi);
+    try { localStorage.setItem(KHOA, String(moi)); } catch { /* trình duyệt chặn lưu: vẫn áp cho lần xem này */ }
   };
   return [coChu, dat];
 }
