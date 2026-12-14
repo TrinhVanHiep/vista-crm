@@ -607,7 +607,8 @@
 .pr2-van .pr2-sign__line { width:200px; }
 .pr2-van .pr2-sign__n { font-size:calc(var(--cv) * .8); }
 .pr2-van .pr2-sign__n.ph { font-size:calc(var(--cv) * .66); }
-.pr2-van .pr2-sign:last-child .pr2-sign__line:first-of-type { margin-top:62px !important; }
+.pr2-sign__cho { height:58px; }                       /* chỗ trống để ký tay */
+.pr2-van .pr2-sign__cho { height:96px; }
 
 /* chân phiếu luôn nằm ở đáy trang cuối */
 .pr2-footer b, .pr2-footer span { font-size:15px; }

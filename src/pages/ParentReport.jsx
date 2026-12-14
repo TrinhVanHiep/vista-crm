@@ -416,6 +416,7 @@ export function dungPhieu(card, schema) {
       studentName: card.student_name || "",
       classCode: rd.class_code || card.classroom_name || "",
       teacherName: rd.teacher_name || card.teacher_name || "",
+      qldtName: rd.qldt_name || "",
       levelName: rd.level_name || "",
       centerName: rd.center_name || card.center_name || "",
       avatarUrl: rd.avatar_url || card.student_avatar || "",

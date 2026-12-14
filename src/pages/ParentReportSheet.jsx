@@ -804,23 +804,25 @@ export default function ParentReportSheet({ v, coVan = "auto" }) {
       ) : null}
 
       {/* CHỮ KÝ */}
+      {/* 14/12/2026 chủ TT: ô ký để TRỐNG (bỏ ảnh chữ ký mẫu) để ký tay; tên giáo viên và quản lý đào tạo của lớp tự
+          hiện (teaching/ten_ky_phieu.py). */}
       <div className="pr2-card pr2-signs" data-khoi>
         <div className="pr2-sign">
           <div className="pr2-sign__t">GIÁO VIÊN</div>
-          <img src={A + "sig-teacher.png"} alt="" style={{ width: 115, height: 43, margin: "13px 0 0 31px" }} />
-          <div className="pr2-sign__line" style={{ marginTop: 7 }} />
-          <div className="pr2-sign__n">{v.teacherName || "—"}</div>
+          <div className="pr2-sign__cho" />
+          <div className="pr2-sign__line" />
+          <div className="pr2-sign__n">{v.teacherName || "\u00a0"}</div>
         </div>
         <div className="pr2-sign">
           <div className="pr2-sign__t">QUẢN LÝ ĐÀO TẠO</div>
-          <img src={A + "sig-manager.png"} alt="" style={{ width: 83, height: 37, margin: "21px 0 0 54px" }} />
-          <div className="pr2-sign__line" style={{ marginTop: 5 }} />
-          <div className="pr2-sign__n">&nbsp;</div>
+          <div className="pr2-sign__cho" />
+          <div className="pr2-sign__line" />
+          <div className="pr2-sign__n">{v.qldtName || "\u00a0"}</div>
         </div>
         <div className="pr2-sign">
           <div className="pr2-sign__t">PHỤ HUYNH</div>
-          <div className="pr2-sign__line" style={{ marginTop: 44 }} />
-          <div className="pr2-sign__line" style={{ marginTop: 21 }} />
+          <div className="pr2-sign__cho" />
+          <div className="pr2-sign__line" />
           <div className="pr2-sign__n ph">(Ký và ghi rõ họ tên)</div>
         </div>
       </div>
