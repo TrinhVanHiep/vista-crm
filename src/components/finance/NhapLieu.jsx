@@ -5,6 +5,7 @@ import {
 import { color, radius } from "./v3/theme";
 import { Button, Drawer, NoteStrip, Pill } from "./v3/ui";
 import { cd } from "../../utils/caiDat";
+import GhiThuHangLoat from "./GhiThuHangLoat";
 
 /**
  * Nhập liệu Tài chính từ Excel — bốn đường, mỗi đường một file mẫu.
@@ -59,6 +60,9 @@ export default function NhapLieu({ mo, loaiBanDau, thang, nam, onDong, onXong })
   // Máy chủ nhận ra file thuộc loại khác (vd. file học phí gốc mỗi lớp một sheet
   // mà chọn "Khoản phải thu") → gợi ý loại đúng và cho gửi lại chính file đó.
   const [goiYLoai, setGoiYLoai] = useState("");
+  // 14/12/2026 — ghi thu hàng loạt kèm ảnh từng lần, từ chính file học phí theo lớp.
+  const [tepGhiThu, setTepGhiThu] = useState(null);
+  const oTepThu = useRef(null);
   const tepVuaChon = useRef(null);
   const oTep = useRef(null);
 
@@ -205,6 +209,23 @@ export default function NhapLieu({ mo, loaiBanDau, thang, nam, onDong, onXong })
         </div>
       </div>
 
+      {loai === "hoc-phi-lop" ? (
+        <>
+          <div style={{ fontSize: 13, fontWeight: 700, marginBottom: 8 }}>4. Ghi tiền đã thu trong file (mỗi lần một ảnh)</div>
+          <div style={{
+            border: "1px dashed " + color.borderStrong, borderRadius: radius.md,
+            padding: "14px 15px", marginBottom: 18, fontSize: 12.5, color: color.ink70, lineHeight: 1.55,
+          }}>
+            Sau khi đã lập công nợ ở bước 3, chọn lại đúng file đó: hệ thống liệt kê từng lần “ĐÃ ĐÓNG”, anh/chị gắn
+            ảnh minh chứng cho từng lần rồi ghi một lượt. Lần nào đã ghi thì không ghi lại.
+            <div style={{ marginTop: 10 }}>
+              <input ref={oTepThu} type="file" accept=".xlsx,.xlsm" style={{ fontSize: 13 }}
+                     onChange={(e) => { setTepGhiThu(e.target.files?.[0] || null); e.target.value = ""; }} />
+            </div>
+          </div>
+        </>
+      ) : null}
+
       {loi ? (
         <div style={{
           background: color.redSoft, color: color.red, borderRadius: radius.md,
@@ -246,6 +267,13 @@ export default function NhapLieu({ mo, loaiBanDau, thang, nam, onDong, onXong })
               {ketQua.sheets.length} sheet lớp · {ketQua.payment_count || 0} phiếu thu ·{" "}
               {ketQua.adjustment_count || 0} khoản ưu đãi/học bổng
               {ketQua.note ? <div style={{ color: color.orange, marginTop: 4 }}>{ketQua.note}</div> : null}
+              {ketQua.bo_qua_thu && tepVuaChon.current ? (
+                <div style={{ marginTop: 8 }}>
+                  <Button onClick={() => setTepGhiThu(tepVuaChon.current)}>
+                    Ghi {ketQua.bo_qua_thu} lần đã thu của file này (kèm ảnh từng lần)
+                  </Button>
+                </div>
+              ) : null}
             </div>
           ) : null}
 
@@ -272,6 +300,10 @@ export default function NhapLieu({ mo, loaiBanDau, thang, nam, onDong, onXong })
         không phân bổ vượt số còn nợ, và mỗi phiếu thu sinh đúng một dòng trong Sổ giao dịch.
         Mọi lần nhập đều được ghi vào nhật ký thao tác.
       </NoteStrip>
+      {tepGhiThu ? (
+        <GhiThuHangLoat tep={tepGhiThu} thang={thang} nam={nam}
+                        onDong={() => setTepGhiThu(null)} onXong={(tb) => onXong?.(tb)} />
+      ) : null}
     </Drawer>
   );
 }

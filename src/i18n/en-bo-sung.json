@@ -972,7 +972,7 @@
  "Nhập số liệu chính thức (Excel)": "Import official figures (Excel)",
  "Mở lại kỳ (ghi lý do)": "Reopen period (reason required)",
  "Ghi khoản thu": "Record income",
- "Ngày thu": "Date received",
+ "Ngày thu": "Payment date",
  "Tiền vào quỹ / tài khoản": "Deposit to fund / account",
  "Cỡ chữ nhận xét": "Comment font size",
  "Tự động (vừa 2 trang)": "Auto (fit 2 pages)",
@@ -981,5 +981,15 @@
  "Cỡ 13": "Size 13",
  "Cỡ 14": "Size 14",
  "Điểm mạnh": "Strengths",
- "Cần cải thiện": "Needs improvement"
+ "Cần cải thiện": "Needs improvement",
+ "Chọn nhiều ảnh theo mã HS": "Pick multiple images by student code",
+ "+ Gắn ảnh": "+ Attach image",
+ "Chờ ảnh": "Needs image",
+ "Sẵn sàng": "Ready",
+ "Đã ghi": "Recorded",
+ "Chưa ghi được": "Not recorded",
+ "Ảnh minh chứng": "Proof image",
+ "Vẫn đóng": "Close anyway",
+ "Ở lại": "Stay",
+ "4. Ghi tiền đã thu trong file (mỗi lần một ảnh)": "4. Record payments from the file (one image each)"
 }

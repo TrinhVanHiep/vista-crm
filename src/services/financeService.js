@@ -207,6 +207,13 @@ export function nhapFileTaiChinh(loai, tep, params = {}) {
   return apiClient.post(`/finances/nhap-lieu/nhap/${loai}/`, fd, { params }).then(lay);
 }
 
+/** Đọc các lần “ĐÃ ĐÓNG” trong file học phí theo lớp thành danh sách lần thu — máy chủ KHÔNG ghi gì. */
+export function xemLanThuHocPhiLop(tep, params = {}) {
+  const fd = new FormData();
+  fd.append("file", tep);
+  return apiClient.post("/finances/nhap-lieu/lan-thu-hoc-phi-lop/", fd, { params }).then(lay);
+}
+
 /* --------------------------------------------------------- nhật ký */
 export const layNhatKy = (p = {}) =>
   apiClient.get("/finances/audit-logs/", { params: p }).then((r) => r.data);
