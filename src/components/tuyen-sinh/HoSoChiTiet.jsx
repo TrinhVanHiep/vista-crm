@@ -5,6 +5,7 @@ import {
   ghiKetQuaDemo, hanhDongHoSo, layChiTietHoSo, loiTuyenSinh, suaHoSoTuyenSinh,
 } from "../../services/tuyenSinhService";
 import { NhanDemo, NhanTrangThai, gioVN, ngayVN, o, oDau, oNhap } from "./dung-chung";
+import { BangViec, HopViec } from "./CongViec";
 
 /**
  * Hồ sơ & điều phối (tab 03, giai đoạn 1): thông tin học sinh, trạng thái + bước tiếp, đội ngũ phụ trách, kết quả
@@ -22,7 +23,8 @@ const Dong = ({ nhan, children }) => (
 const TRUONG = [["ho_ten", "Họ tên học sinh"], ["khoi_lop", "Lớp đang học"], ["phu_huynh", "Phụ huynh"], ["sdt", "Số điện thoại"],
   ["email", "Email"], ["chuong_trinh", "Chương trình quan tâm"], ["nguoi_gioi_thieu", "Người giới thiệu"]];
 
-export default function HoSoChiTiet({ id, danhMuc, onDong, onDoi }) {
+export default function HoSoChiTiet({ id, danhMuc, toiId, onDong, onDoi }) {
+  const [hopViec, setHopViec] = useState(null);   // {kieu, viec} — báo xong / huỷ / giao lại một việc
   const [h, setH] = useState(null);
   const [loi, setLoi] = useState("");
   const [dang, setDang] = useState(false);
@@ -172,6 +174,19 @@ export default function HoSoChiTiet({ id, danhMuc, onDong, onDoi }) {
       ),
       luu: () => gui(() => ghiKetQuaDemo(f.demo, { ket_qua: f.ket_qua || "co_mat", diem: f.diem, danh_gia: f.danh_gia })),
     },
+    "giao-viec": {
+      tieuDe: "Giao việc trên hồ sơ này",
+      than: (
+        <>
+          {oChu("tieu_de", "Việc cần làm", { batBuoc: true })}
+          {chonNhanSu("nguoi_lam", "Người làm")}
+          {oChu("han", "Hạn", { kieu: "datetime-local", batBuoc: true })}
+          {oChu("mo_ta", "Ghi chú (không bắt buộc)", { nhieuDong: true })}
+        </>
+      ),
+      luu: () => gui(() => hanhDongHoSo(id, "giao-viec", { tieu_de: f.tieu_de, nguoi_lam: f.nguoi_lam, mo_ta: f.mo_ta,
+        han: f.han ? new Date(f.han).toISOString() : null })),
+    },
     "sua": {
       tieuDe: "Sửa thông tin hồ sơ",
       than: (
@@ -291,6 +306,11 @@ export default function HoSoChiTiet({ id, danhMuc, onDong, onDoi }) {
             ) : <div style={{ fontSize: 13, color: "#5B616B" }}>Chưa có lịch demo.</div>}
           </Card>
 
+          <Card title={`Công việc (${h.cong_viec.filter((v) => v.trang_thai === "cho").length} đang mở)`}
+                action={suaDuoc && h.trang_thai !== "luu_tru" ? <Button size="sm" onClick={() => moHop("giao-viec")}>+ Giao việc</Button> : null}>
+            <BangViec ds={h.cong_viec} hienHoSo={false} duocSua={suaDuoc} toiId={toiId} onLam={(kieu, viec) => setHopViec({ kieu, viec })} />
+          </Card>
+
           <Card title="Nhật ký" action={<Button size="sm" onClick={() => moHop("ghi-chu")}>+ Ghi nhận liên hệ</Button>}>
             {h.nhat_ky.map((n) => (
               <div key={n.id} style={{ display: "flex", gap: 12, padding: "7px 0", borderBottom: "1px solid #f6efe4", fontSize: 13.5 }}>
@@ -302,6 +322,8 @@ export default function HoSoChiTiet({ id, danhMuc, onDong, onDoi }) {
         </div>
       )}
 
+      {hopViec ? <HopViec kieu={hopViec.kieu} viec={hopViec.viec} nhanSu={nhanSu} onDong={() => setHopViec(null)}
+                          onXong={() => { setHopViec(null); tai(); onDoi?.(); }} /> : null}
       {hopDang ? (
         <Modal open onClose={() => setHop(null)} size="md" title={hopDang.tieuDe}
                footer={<><Button onClick={() => setHop(null)} disabled={dang}>Huỷ</Button><Button variant="primary" loading={dang} onClick={hopDang.luu}>Lưu</Button></>}>

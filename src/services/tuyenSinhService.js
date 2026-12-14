@@ -9,10 +9,14 @@ export const layHoSoTuyenSinh = (params) => apiClient.get("/tuyen-sinh/ho-so/", 
 export const layChiTietHoSo = (id) => apiClient.get(`/tuyen-sinh/ho-so/${id}/`).then(lay);
 export const taoHoSoTuyenSinh = (d) => apiClient.post("/tuyen-sinh/ho-so/", d).then(lay);
 export const suaHoSoTuyenSinh = (id, d) => apiClient.patch(`/tuyen-sinh/ho-so/${id}/`, d).then(lay);
-/** hanhDong: trang-thai | phan-cong | lien-quan | go-lien-quan | dau-vao | ghi-chu | dat-demo */
+/** hanhDong: trang-thai | phan-cong | lien-quan | go-lien-quan | dau-vao | ghi-chu | dat-demo | giao-viec */
 export const hanhDongHoSo = (id, hanhDong, d) => apiClient.post(`/tuyen-sinh/ho-so/${id}/${hanhDong}/`, d).then(lay);
 export const ghiKetQuaDemo = (id, d) => apiClient.post(`/tuyen-sinh/demo/${id}/ket-qua/`, d).then(lay);
 export const layLichDemo = (params) => apiClient.get("/tuyen-sinh/lich-demo/", { params }).then(lay);
+
+/** Giai đoạn 2 — công việc. nhom: cua_toi | doi | qua_han | cho_phan_cong | da_dong; hanhDong: xong | huy | giao-lai */
+export const layCongViecTuyenSinh = (params) => apiClient.get("/tuyen-sinh/cong-viec/", { params }).then(lay);
+export const hanhDongViec = (id, hanhDong, d) => apiClient.post(`/tuyen-sinh/cong-viec/${id}/${hanhDong}/`, d).then(lay);
 
 export const loiTuyenSinh = (e, macDinh) => {
   const d = e?.response?.data;

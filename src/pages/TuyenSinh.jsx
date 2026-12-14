@@ -2,6 +2,8 @@ import { useCallback, useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { Button, Card, EmptyState, Field, Kpi, KpiGrid, Modal, Page, PageHeader } from "../ui";
 import HoSoChiTiet from "../components/tuyen-sinh/HoSoChiTiet";
+import TabCongViec from "../components/tuyen-sinh/CongViec";
+import { useAuth } from "../auth/AuthProvider";
 import { NhanDemo, NhanTrangThai, gioVN, ngayVN, o, oDau, oNhap } from "../components/tuyen-sinh/dung-chung";
 import {
   layDanhMucTuyenSinh, layHoSoTuyenSinh, layLichDemo, layTongQuanTuyenSinh, loiTuyenSinh, taoHoSoTuyenSinh,
@@ -9,14 +11,14 @@ import {
 
 /**
  * Tuyển sinh (CRM-ADM V3.2, chủ TT duyệt kế hoạch 5 giai đoạn ngày 11/12/2026).
- * GIAI ĐOẠN 1 (màn này): 01 Tổng quan, 03 Hồ sơ tuyển sinh, 05 Lịch demo, 09 Lưu trữ.
+ * GIAI ĐOẠN 1: 01 Tổng quan, 03 Hồ sơ tuyển sinh, 05 Lịch demo, 09 Lưu trữ. GIAI ĐOẠN 2 (14/12/2026): 04 Công việc & nhân sự.
  * Tab chưa làm ghi rõ thuộc giai đoạn nào và KHÔNG bày số liệu giả.
  */
 const TAB = [
   ["tong-quan", "01 · Tổng quan", 1],
   ["muc-tieu", "02 · Mục tiêu & kế hoạch", 4],
   ["ho-so", "03 · Hồ sơ tuyển sinh", 1],
-  ["cong-viec", "04 · Công việc & nhân sự", 2],
+  ["cong-viec", "04 · Công việc & nhân sự", 1],
   ["lich-demo", "05 · Lịch demo", 1],
   ["ghi-danh", "06 · Ghi danh & học phí", 3],
   ["cham-soc", "07 · Chăm sóc học sinh mới", 5],
@@ -25,7 +27,6 @@ const TAB = [
 ];
 const CHUA_LAM = {
   "muc-tieu": "Giám đốc giao chỉ tiêu, quản lý phân bổ cho nhân sự, theo dõi thực tế so với mục tiêu.",
-  "cong-viec": "Việc tự sinh theo từng bước của hồ sơ (liên hệ, xếp demo, tư vấn…), giao việc tay, nhắc hạn, hàng chờ quá hạn.",
   "ghi-danh": "Ghi danh ngay từ hồ sơ, lập khoản học phí, theo dõi mốc thực thu ≥ 50% học phí lộ trình.",
   "cham-soc": "Chăm sóc học sinh mới: trước buổi đầu, D0, D+7, D+30.",
   "sale": "Ghi nhận KPI một lượt khi đủ mốc 50%, đề xuất và duyệt % Sale nhập tay cho quản lý / giáo viên, chuyển sang bảng lương.",
@@ -127,6 +128,7 @@ export default function TuyenSinh() {
   const [thamSo, setThamSo] = useSearchParams();
   const tab = TAB.some(([k]) => k === thamSo.get("tab")) ? thamSo.get("tab") : "tong-quan";
   const setTab = (k) => setThamSo(k === "tong-quan" ? {} : { tab: k }, { replace: true });
+  const { user } = useAuth();
   const [danhMuc, setDanhMuc] = useState(null);
   const [tq, setTq] = useState(null);
   const [ds, setDs] = useState(null);
@@ -187,6 +189,13 @@ export default function TuyenSinh() {
             <Kpi ico="🎓" icoClass="green" label="Ghi danh trong tháng" value={tq.ghi_danh_trong_thang} />
             <Kpi ico="⚠️" icoClass="red" label="Chưa có người sale chính" value={tq.chua_phu_trach.length} />
           </KpiGrid>
+          <Card title="Công việc">
+            <div style={{ display: "flex", gap: 10, flexWrap: "wrap", alignItems: "center", fontSize: 13.5 }}>
+              <span>Việc quá hạn: <b style={{ color: tq.viec_qua_han ? "#B91C1C" : undefined }}>{tq.viec_qua_han}</b></span>
+              <span>· Việc chưa có người làm: <b style={{ color: tq.viec_cho_phan_cong ? "#B91C1C" : undefined }}>{tq.viec_cho_phan_cong}</b></span>
+              <Button size="sm" onClick={() => setThamSo({ tab: "cong-viec", nhom: tq.viec_qua_han ? "qua_han" : "doi" }, { replace: true })}>Xem công việc</Button>
+            </div>
+          </Card>
           <Card title="Phễu tuyển sinh">
             <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(120px, 1fr))", gap: 10 }}>
               {tq.pheu.map((p) => (
@@ -237,7 +246,9 @@ export default function TuyenSinh() {
         </Card>
       ) : null}
 
-      {moId ? <HoSoChiTiet id={moId} danhMuc={danhMuc} onDong={() => setMoId(null)} onDoi={() => setLan((v) => v + 1)} /> : null}
+      {tab === "cong-viec" ? <TabCongViec danhMuc={danhMuc} toiId={user?.id} onMo={setMoId} lan={lan} /> : null}
+
+      {moId ? <HoSoChiTiet id={moId} danhMuc={danhMuc} toiId={user?.id} onDong={() => setMoId(null)} onDoi={() => setLan((v) => v + 1)} /> : null}
       {moThem ? <ThemHoSo danhMuc={danhMuc} onDong={() => setMoThem(false)}
                          onXong={(h) => { setMoThem(false); setLan((v) => v + 1); setMoId(h.id); }} /> : null}
     </Page>
