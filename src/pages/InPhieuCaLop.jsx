@@ -118,7 +118,7 @@ export default function InPhieuCaLop() {
         ) : null}
         {!dangTai && phieu.length ? (
           <div className="pr-note">
-            Mỗi em 1–2 trang A4 (nên in hai mặt). Bấm “In / Lưu PDF cả lớp”, ở mục Máy in chọn
+            Mỗi em 2–3 trang A4 (nên in hai mặt). Bấm “In / Lưu PDF cả lớp”, ở mục Máy in chọn
             “Lưu dưới dạng PDF” để ra một file PDF chung cho cả lớp.
           </div>
         ) : null}

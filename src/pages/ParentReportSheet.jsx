@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { CAO_TRANG, CO_VAN_TU_DONG, PX_MOI_PT } from "../utils/coChuBaoCao";
+import { CAO_TRANG, CO_VAN_TU_DONG, PX_MOI_PT, SO_TRANG_MUC_TIEU } from "../utils/coChuBaoCao";
 import "../styles/parentReport.css";
 
 /* ==========================================================================
@@ -220,7 +220,7 @@ export default function ParentReportSheet({ v, coVan = "auto" }) {
   // 0,7 lần thì mỗi trang đúng bằng vùng in của A4 dọc lề 6mm). Phần số liệu – biểu đồ giữ toạ độ cũ ở đầu trang 1.
   // Phần LỜI VĂN (nhận xét, định hướng, phụ huynh, vinh danh, chữ ký) nằm trong .pr2-van, xếp nối tiếp nhau ngay dưới
   // phần số liệu với cỡ chữ --cv. Khối nào không còn vừa trang đang xếp thì đẩy nguyên khối sang đầu trang sau (không
-  // cắt đôi một khối). "Tự động" = thử từ cỡ 13 nhỏ dần tới 10,5 và lấy cỡ LỚN NHẤT mà cả phiếu vừa 2 trang.
+  // cắt đôi một khối). "Tự động" = thử từ cỡ 13 nhỏ dần tới 10,5 và lấy cỡ LỚN NHẤT mà cả phiếu vừa SO_TRANG_MUC_TIEU trang.
   const refPhieu = useRef(null);
   const [, veLai] = useState(0);
   useEffect(() => {
@@ -231,9 +231,9 @@ export default function ParentReportSheet({ v, coVan = "auto" }) {
   }, []);
   useLayoutEffect(() => {
     const el = refPhieu.current;
-    const van = el?.querySelector(".pr2-van");
-    if (!el || !van) return;
-    const khoi = [...van.querySelectorAll("[data-khoi]")];
+    if (!el) return;
+    // Cả phần số liệu (.pr2-so) lẫn phần lời văn (.pr2-van) đều là các khối [data-khoi] xếp nối tiếp.
+    const khoi = [...el.querySelectorAll("[data-khoi]")];
     const dinhTo = () => el.getBoundingClientRect().top;
     const dan = (pt) => {
       el.style.setProperty("--cv", `${(pt * PX_MOI_PT).toFixed(2)}px`);
@@ -241,7 +241,7 @@ export default function ParentReportSheet({ v, coVan = "auto" }) {
       let trang = 1;
       for (const k of khoi) {
         let tren = k.getBoundingClientRect().top - dinhTo();
-        const cao = k.offsetHeight;
+        const cao = k.getBoundingClientRect().height;   // khối số liệu có zoom bên trong: phải đo kích thước thật
         const dauTrang = (trang - 1) * CAO_TRANG + (trang > 1 ? LE_DAU : 0);
         if (tren + cao > trang * CAO_TRANG - LE_CHAN && tren > dauTrang + 1) {
           const leSan = parseFloat(getComputedStyle(k).marginTop) || 0;
@@ -259,7 +259,7 @@ export default function ParentReportSheet({ v, coVan = "auto" }) {
     if (coVan === "auto" || !Number(coVan)) {
       let pt = CO_VAN_TU_DONG[0];
       soTrang = dan(pt);
-      while (soTrang > 2 && pt > CO_VAN_TU_DONG[1]) { pt -= 0.25; soTrang = dan(pt); }
+      while (soTrang > SO_TRANG_MUC_TIEU && pt > CO_VAN_TU_DONG[1]) { pt -= 0.25; soTrang = dan(pt); }
     } else {
       soTrang = dan(Number(coVan));
     }
@@ -313,13 +313,10 @@ export default function ParentReportSheet({ v, coVan = "auto" }) {
         coChiTiet ? "" : "pr2-sheet--khong-chi-tiet",
       ].filter(Boolean).join(" ")}
     >
+      <div className="pr2-so">
       {/* ĐẦU PHIẾU */}
+      <div data-khoi><div className="pr2-z pr2-z--dau">
       <img className="pr2-logo" src={A + "logo.png"} alt="VISTA — Perfect Your English" />
-      {v.avatarUrl ? (
-        <img className="pr2-avatar" src={v.avatarUrl} alt={v.studentName || "Học viên"} />
-      ) : (
-        <div className="pr2-avatar pr2-avatar--ph">{initialsOf(v.studentName)}</div>
-      )}
 
       <div className="pr2-head">
         <h1>BÁO CÁO HỌC TẬP THÁNG</h1>
@@ -336,8 +333,15 @@ export default function ParentReportSheet({ v, coVan = "auto" }) {
         </div>
         <div className="pr2-month__sub">Ngày xuất báo cáo: {v.exportedAt || "—"}</div>
       </div>
+      </div></div>
 
       {/* THÔNG TIN HỌC VIÊN */}
+      <div data-khoi><div className="pr2-z pr2-z--hv">
+      {v.avatarUrl ? (
+        <img className="pr2-avatar" src={v.avatarUrl} alt={v.studentName || "Học viên"} />
+      ) : (
+        <div className="pr2-avatar pr2-avatar--ph">{initialsOf(v.studentName)}</div>
+      )}
       <div className="pr2-ident">
         {info.map(([ico, lb, val, dark]) => (
           <div className="pr2-ident__cell" key={lb}>
@@ -349,8 +353,10 @@ export default function ParentReportSheet({ v, coVan = "auto" }) {
           </div>
         ))}
       </div>
+      </div></div>
 
       {/* 5 THẺ CHỈ SỐ */}
+      <div data-khoi><div className="pr2-z pr2-z--chi-so">
       <div className="pr2-stats">
         <div className="pr2-stat">
           <span className="pr2-stat__ico"><img src={A + "ic-att.png"} alt="" /></span>
@@ -400,8 +406,10 @@ export default function ParentReportSheet({ v, coVan = "auto" }) {
           <div className="pr2-stat__sub">{v.classTopPercent !== null ? `Top ${r1(v.classTopPercent)}%` : "—"}</div>
         </div>
       </div>
+      </div></div>
 
       {/* 1. LỘ TRÌNH */}
+      <div data-khoi><div className="pr2-z pr2-z--c1">
       <div className={`pr2-card pr2-c1${coDiemThiThang ? " lt-full" : ""}`} data-screen-label="01">
         <div className="pr2-card__hd lt-head">
           <span className="pr2-no lt-badge">{stt()}</span>
@@ -483,10 +491,12 @@ export default function ParentReportSheet({ v, coVan = "auto" }) {
         </div>
         )}
       </div>
+      </div></div>
 
       {/* 2. TỔNG QUAN KỸ NĂNG — chỉ chương trình chấm theo kỹ năng mới có */}
       {coKyNang ? (
       <>
+      <div data-khoi><div className="pr2-z pr2-z--c2">
       <div className="pr2-card pr2-c2" data-screen-label="02">
         <div className="pr2-card__hd">
           <span className="pr2-no">{stt()}</span>
@@ -523,7 +533,38 @@ export default function ParentReportSheet({ v, coVan = "auto" }) {
           </div>
         </div>
       </div>
+      </div></div>
 
+      {/* Bảng chi tiết đứng ngay sau thanh điểm kỹ năng (cùng nội dung) và vừa khít phần còn lại của trang 1;
+          biểu đồ radar xuống đầu trang 2. */}
+      {/* 5. CHI TIẾT ĐÁNH GIÁ — bảng rỗng thì bỏ hẳn, không để khung trống */}
+      {coChiTiet ? (
+      <div data-khoi><div className="pr2-z pr2-z--c5">
+      <div className="pr2-card pr2-c5" data-screen-label="05">
+        <div className="pr2-card__hd"><span className="pr2-no">{stt()}</span><h2>CHI TIẾT ĐÁNH GIÁ</h2></div>
+        <div className="pr2-drow hd">
+          <span>Hạng mục đánh giá</span>
+          <span>Điểm số<br /><small>(/100)</small></span>
+          <span>Mức đánh giá</span>
+          <span>Đạt được</span>
+          <span>Cần cải thiện</span>
+          <span>Nhận xét của giáo viên</span>
+        </div>
+        {v.detailRows.map((r, i) => (
+          <div className="pr2-drow" key={`${r.label || "d"}-${i}`}>
+            <span>{txt(r.label)}</span>
+            <span className="pr2-drow__sc">{num(r.score)}</span>
+            <span><Stars value={r.stars} /></span>
+            <span>{r.passed ? <i className="pr2-ok">✓</i> : <span className="pr2-dash">—</span>}</span>
+            <span>{r.need_improve ? <span className="pr2-warn">⚠</span> : <span className="pr2-dash">—</span>}</span>
+            <span className="pr2-drow__cmt">{r.comment || "—"}</span>
+          </div>
+        ))}
+      </div>
+      </div></div>
+      ) : null}
+
+      <div data-khoi><div className="pr2-z pr2-z--radar">
       <div className="pr2-card pr2-radar">
         <div className="pr2-radar__hd">
           <span>Biểu đồ kỹ năng</span>
@@ -534,10 +575,12 @@ export default function ParentReportSheet({ v, coVan = "auto" }) {
         </div>
         <Radar skills={skills} />
       </div>
+      </div></div>
       </>
       ) : null}
 
       {/* 3. KHỐI CẤP 2 — ĐIỂM THI THÁNG / các khối khác — SẴN SÀNG KỲ THI */}
+      <div data-khoi><div className="pr2-z pr2-z--c3">
       {coDiemThiThang ? (
         <div className="pr2-card pr2-c3" data-screen-label="03">
           <div className="pr2-card__hd">
@@ -603,9 +646,11 @@ export default function ParentReportSheet({ v, coVan = "auto" }) {
         {v.mockFootnote ? <div className="pr2-foot-note">{v.mockFootnote}</div> : null}
       </div>
       )}
+      </div></div>
 
       {/* 4. TIẾN ĐỘ CẤP ĐỘ — chỉ khi thực sự chấm theo thang CEFR */}
       {coCapDoCefr ? (
+      <div data-khoi><div className="pr2-z pr2-z--c4">
       <div className="pr2-card pr2-c4" data-screen-label="04">
         <div className="pr2-card__hd"><span className="pr2-no">{stt()}</span><h2>TIẾN ĐỘ HƯỚNG TỚI CẤP ĐỘ TIẾP THEO</h2></div>
         <div className={`pr2-level${v.nextLevelReq.length ? "" : " pr2-level--ba-o"}`}>
@@ -649,10 +694,12 @@ export default function ParentReportSheet({ v, coVan = "auto" }) {
           ) : null}
         </div>
       </div>
+      </div></div>
       ) : null}
 
       {/* 5. CHI TIẾT ĐÁNH GIÁ — bảng rỗng thì bỏ hẳn, không để khung trống */}
-      {coChiTiet ? (
+      {!coKyNang && coChiTiet ? (
+      <div data-khoi><div className="pr2-z pr2-z--c5">
       <div className="pr2-card pr2-c5" data-screen-label="05">
         <div className="pr2-card__hd"><span className="pr2-no">{stt()}</span><h2>CHI TIẾT ĐÁNH GIÁ</h2></div>
         <div className="pr2-drow hd">
@@ -674,7 +721,9 @@ export default function ParentReportSheet({ v, coVan = "auto" }) {
           </div>
         ))}
       </div>
+      </div></div>
       ) : null}
+      </div>
 
       {/* ===== PHẦN LỜI VĂN: xếp nối tiếp, cỡ chữ --cv, tự ngắt trang theo từng [data-khoi] ===== */}
       <div className="pr2-van">

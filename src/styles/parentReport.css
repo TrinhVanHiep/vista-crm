@@ -547,7 +547,7 @@
 .pr2-sheet { --cv:24.76px;
   /* Vạch báo chỗ ngắt trang khi xem trên màn hình (không in). 1538px = CAO_TRANG. */
   background-image:repeating-linear-gradient(to bottom, transparent 0, transparent 1536px, #D9CFC3 1536px, #D9CFC3 1538px); }
-.pr2-van { position:absolute; left:41px; top:var(--y-c6); width:973px; }
+.pr2-van { margin:16px 41px 0; }
 .pr2-van .pr2-card { position:static; width:auto; height:auto; min-height:0; }
 .pr2-van [data-khoi] { margin-top:16px; }
 .pr2-van > .pr2-c6 > [data-khoi]:first-child, .pr2-van > [data-khoi]:first-child { margin-top:0; }
@@ -616,3 +616,61 @@
 /* Phần số liệu chạy cố định ở 110% (CO_CHU_TRANG_DAU): hai chỗ chật không chịu nổi mức đó. */
 .pr2-ident__val { font-size:14.5px; }                      /* họ tên dài rớt hai dòng, đè nhãn hàng dưới */
 .pr2-c2 .pr2-card__hd h2 { white-space:nowrap; }          /* “TỔNG QUAN KỸ NĂNG” rớt dòng */
+
+/* ==========================================================================
+   PHẦN SỐ LIỆU (.pr2-so) — 14/12/2026 (lần 2)
+   Chủ TT chọn “giữ đủ mọi khối, in 3 trang” để chữ phần số liệu to lên. Mỗi khối số liệu giờ là một [data-khoi]
+   xếp nối tiếp (tự ngắt trang như phần lời văn), bên trong là .pr2-z: khối giữ NGUYÊN thiết kế cũ nhưng dàn ở bề
+   ngang 671px rồi phóng 1,45 lần cho vừa bề ngang trang (973px) -> chữ 13px in ra ~10pt thay vì ~7pt.
+   Thẻ vẫn position:relative vì bên trong còn phần tử đặt toạ độ tuyệt đối (3 ô lộ trình, biểu đồ radar).
+   ========================================================================== */
+.pr2-so { padding:18px 41px 0; }
+.pr2-so [data-khoi] { margin-top:12px; }
+.pr2-so > [data-khoi]:first-child { margin-top:0; }
+/* 1,45 chứ không 1,5: ở 1,5 bảng chi tiết 7 dòng hụt ~10px so với phần còn lại của trang 1, để trống 1/5 trang. */
+.pr2-z { zoom:1.45; width:671px; position:relative; }
+.pr2-z > .pr2-card, .pr2-z > .pr2-stats { position:relative; left:0; top:0; width:100%; }
+
+/* đầu phiếu: logo + tên phiếu + ô tháng, giữ cỡ gốc (chữ vốn đã to) */
+.pr2-z--dau { zoom:1; width:973px; display:flex; align-items:center; gap:30px; }
+.pr2-z--dau .pr2-logo, .pr2-z--dau .pr2-head, .pr2-z--dau .pr2-month { position:static; }
+.pr2-z--dau .pr2-logo { width:90px; height:104px; flex-shrink:0; }
+.pr2-z--dau .pr2-head { flex:1; width:auto; }
+.pr2-z--dau .pr2-head h1 { font-size:34px; white-space:nowrap; }
+.pr2-z--dau .pr2-head__prog { font-size:19px; }
+.pr2-z--dau .pr2-month { zoom:1.3; flex-shrink:0; }
+
+/* học viên: ảnh + 6 ô thông tin xếp 3 cột */
+.pr2-z--hv { display:flex; align-items:center; gap:16px; }
+.pr2-z--hv .pr2-avatar { position:static; width:96px; height:96px; flex-shrink:0; }
+.pr2-z--hv .pr2-ident { position:static; flex:1; width:auto; height:auto; padding:14px 0 2px 13px;
+  grid-template-columns:1.25fr 1fr 1fr; grid-auto-rows:46px; }
+
+.pr2-z--chi-so .pr2-stats { grid-template-columns:repeat(5, 1fr); }
+
+/* 1. lộ trình */
+.pr2-z .pr2-3box { width:calc(100% - 28px); grid-template-columns:1fr 1fr 1fr; }
+.pr2-z .pr2-3box__c2, .pr2-z .pr2-3box__c3 { padding-left:15px; }
+.pr2-z .pr2-c1 .lt-meta, .pr2-z .pr2-c1 .lt-now { white-space:nowrap; }
+
+/* 2. kỹ năng: cột thanh điểm giãn theo bề ngang */
+.pr2-z .pr2-bar { grid-template-columns:79px 1fr 30px 37px 37px; }
+.pr2-z .pr2-c2colhd { width:427px; grid-template-columns:79px 1fr 30px 37px 37px; }
+.pr2-z .pr2-radar svg { left:calc(50% - 202px); }
+
+/* 3, 4 */
+.pr2-z .pr2-c3, .pr2-z .pr2-c4 { height:var(--h-c3); }
+.pr2-z .pr2-mock { grid-template-columns:1fr 133px; }
+.pr2-z .pr2-mrow { grid-template-columns:1fr 1fr 1fr; }
+.pr2-z .pr2-level { grid-template-columns:1fr 1fr 1fr 1.5fr; }
+.pr2-z .pr2-level--ba-o { grid-template-columns:repeat(3, 1fr); }
+
+/* 5. bảng chi tiết: 6 cột thu vừa 671px, nhận xét được xuống dòng */
+.pr2-z .pr2-c5 { height:auto; }
+.pr2-z .pr2-drow { grid-template-columns:150px 62px 96px 66px 84px 1fr; height:auto; min-height:21px; }
+.pr2-z .pr2-drow.hd { min-height:27px; }
+.pr2-z .pr2-drow__cmt { padding:2px 6px 2px 10px; line-height:1.3; }
+.pr2-z .pr2-c2 { height:auto; }
+.pr2-z .pr2-skill { height:auto; min-height:187px; }
+.pr2-z .pr2-big { padding-bottom:10px; }
+.pr2-z .pr2-panel__lb { white-space:nowrap; letter-spacing:0; }
