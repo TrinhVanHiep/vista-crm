@@ -737,8 +737,8 @@ export default function ParentReport() {
     }
 
     L.push("");
-    L.push("VISTA EDUCATION — Perfect Your English · Perfect Your Future");
-    L.push("Hotline: 024 7300 7788 | www.vistaedu.vn");
+    L.push("VISTA – 1 lộ trình, 2 mục tiêu: Đỗ vào 10 & IELTS 6.5+");
+    L.push("Hotline: 0948 663 386 | vista.edu.vn");
     return L.join("\n");
   }, [card, v]);
 

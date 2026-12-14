@@ -832,8 +832,9 @@ export default function ParentReportSheet({ v, coVan = "auto" }) {
       {/* CHÂN PHIẾU */}
       <div className="pr2-footer">
         <b>VISTA EDUCATION</b>
-        <span>Perfect Your English &nbsp;•&nbsp; Perfect Your Future</span>
-        <em>Hotline: 024 7300 7788 &nbsp;&nbsp;|&nbsp;&nbsp; www.vistaedu.vn</em>
+        {/* 14/12/2026 chủ TT sửa thông tin liên hệ + khẩu hiệu. */}
+        <span>VISTA – 1 lộ trình, 2 mục tiêu: Đỗ vào 10 &amp; IELTS 6.5+</span>
+        <em>Hotline: 0948 663 386 &nbsp;&nbsp;|&nbsp;&nbsp; vista.edu.vn</em>
       </div>
     </div>
   );
