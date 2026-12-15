@@ -605,14 +605,14 @@
 
 /* chữ ký: trải hết bề ngang, ba ô đều nhau */
 .pr2-van .pr2-signs { display:grid; grid-template-columns:repeat(3, 1fr); padding:6px 0 14px; }
-.pr2-van .pr2-sign { padding-top:12px; min-height:168px; }
+.pr2-van .pr2-sign { padding-top:10px; min-height:0; }
 .pr2-van .pr2-sign img { align-self:center; margin-left:0 !important; }
 .pr2-van .pr2-sign__t { font-size:calc(var(--cv) * .72); }
 .pr2-van .pr2-sign__line { width:200px; }
 .pr2-van .pr2-sign__n { font-size:calc(var(--cv) * .8); }
 .pr2-van .pr2-sign__n.ph { font-size:calc(var(--cv) * .66); }
 .pr2-sign__cho { height:58px; }                       /* chỗ trống để ký tay */
-.pr2-van .pr2-sign__cho { height:96px; }
+.pr2-van .pr2-sign__cho { height:84px; }   /* ~2,1cm in ra: đủ ký tay */
 
 /* chân phiếu luôn nằm ở đáy trang cuối */
 .pr2-footer b, .pr2-footer span { font-size:15px; }

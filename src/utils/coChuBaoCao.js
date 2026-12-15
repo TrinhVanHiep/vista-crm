@@ -16,14 +16,16 @@ export const TY_LE_IN = 0.699;                     // khớp .pr2-sheet { zoom }
 // Chiều cao vùng in của một trang, quy ra px của bản thiết kế.
 export const CAO_TRANG = Math.floor(((297 - LE_IN_MM.tren - LE_IN_MM.duoi) * 96) / 25.4 / TY_LE_IN);
 export const PX_MOI_PT = 96 / 72 / TY_LE_IN;       // 1pt trên giấy = bấy nhiêu px bản thiết kế
-export const CO_VAN_TU_DONG = [13, 10.5];          // thử từ 13pt nhỏ dần tới 10,5pt
+// 15/12/2026 (lần 2): nhận xét dài nhất trên prod (~1.700 chữ, lớp 801 / ST204) ở 10,5pt vẫn tràn sang trang 3 -> hạ
+// ngưỡng xuống 9pt, và cho chọn tay 9 / 10 (trước nhỏ nhất là 11 nên chọn tay không bao giờ co được).
+export const CO_VAN_TU_DONG = [13, 9];             // thử từ 13pt nhỏ dần tới 9pt
 // 15/12/2026, chủ TT: về lại 2 TRANG (1 tờ in hai mặt) — trang 1 toàn bộ số liệu – biểu đồ, trang 2 nhận xét + chữ ký.
 export const SO_TRANG_MUC_TIEU = 2;
 // Phần số liệu tự phóng to nhất có thể mà vẫn vừa trang 1: thử từ ZOOM_SO[0] nhỏ dần, không dưới ZOOM_SO[1].
 export const ZOOM_SO = [1.45, 0.9];
 export const CO_CHU_TRANG_DAU = 1.1;
 
-export const MUC_CO_CHU = [["auto", "Tự động (vừa 2 trang)"], [11, "Cỡ 11"], [12, "Cỡ 12"], [13, "Cỡ 13"], [14, "Cỡ 14"]];
+export const MUC_CO_CHU = [["auto", "Tự động (vừa 2 trang)"], [9, "Cỡ 9"], [10, "Cỡ 10"], [11, "Cỡ 11"], [12, "Cỡ 12"], [13, "Cỡ 13"], [14, "Cỡ 14"]];
 const KHOA = "vista_bao_cao_co_chu_van";
 
 export function useCoChuBaoCao() {
