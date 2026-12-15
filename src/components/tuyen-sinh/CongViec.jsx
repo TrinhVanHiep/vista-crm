@@ -132,15 +132,19 @@ export default function TabCongViec({ danhMuc, toiId, onMo, lan }) {
 
   return (
     <div style={{ display: "grid", gap: 16 }}>
-      <Card title="Công việc tuyển sinh">
-        <div role="tablist" style={{ display: "flex", gap: 8, flexWrap: "wrap", marginBottom: 12 }}>
+      <section className="ts4-khung">
+        <div className="ts4-khung__dau">
+          <div><h2>Công việc & kiểm duyệt</h2><p>Việc tự sinh theo từng bước của hồ sơ và việc giao tay</p></div>
+        </div>
+        <div className="ts4-chips" role="group" aria-label="Nhóm công việc">
           {NHOM.filter(([k]) => dl?.thay_ca_doi !== false || !["cho_phan_cong"].includes(k)).map(([k, ten]) => (
-            <Button key={k} size="sm" role="tab" aria-selected={nhom === k} variant={nhom === k ? "primary" : "ghost"}
+            <button key={k} type="button" className="ts4-chip" aria-pressed={nhom === k}
                     onClick={() => setThamSo({ tab: "cong-viec", nhom: k }, { replace: true })}>
-              {ten}{dl?.dem?.[k] != null ? ` (${dl.dem[k]})` : ""}
-            </Button>
+              {ten}{dl?.dem?.[k] != null ? <b>{dl.dem[k]}</b> : null}
+            </button>
           ))}
         </div>
+        <div className="ts4-khung__than">
         {loi ? <div style={{ color: "#B91C1C", marginBottom: 10 }}>{loi}</div> : null}
         {!dl ? <div style={{ color: "#5B616B" }}>Đang tải…</div>
           : dl.ds.length ? <BangViec ds={dl.ds} onMo={onMo} onLam={(kieu, viec) => setHop({ kieu, viec })} duocSua={duocSua} toiId={toiId} />
@@ -149,7 +153,8 @@ export default function TabCongViec({ danhMuc, toiId, onMo, lan }) {
           Việc quá hạn chỉ được nhắc (người làm trước, quá 24 giờ thì báo quản lý) — không tính lỗi nhiệm vụ, không trừ điểm thi đua.
           Hạn của từng loại việc chỉnh ở Cài đặt hệ thống › Thời gian › Tuyển sinh.
         </p>
-      </Card>
+        </div>
+      </section>
       {dl?.thay_ca_doi ? (
         <Card title={`Nhân sự tuyển sinh (${dl.nhan_su.length})`}>
           {dl.nhan_su.length ? (
