@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { CAO_TRANG, CO_VAN_TU_DONG, PX_MOI_PT, SO_TRANG_MUC_TIEU } from "../utils/coChuBaoCao";
+import { CAO_TRANG, CO_VAN_TU_DONG, PX_MOI_PT, SO_TRANG_MUC_TIEU, ZOOM_SO } from "../utils/coChuBaoCao";
 import "../styles/parentReport.css";
 
 /* ==========================================================================
@@ -66,7 +66,7 @@ function Radar({ skills }) {
   const hasPrev = list.some((s) => isNum(s?.delta));
   const prev = list.map((s) => (Number(s.score) - (isNum(s.delta) ? Number(s.delta) : 0)) / maxOf(s));
   return (
-    <svg viewBox="0 0 405 217" role="img" aria-label="Biểu đồ radar kỹ năng">
+    <svg viewBox="0 0 405 248" role="img" aria-label="Biểu đồ radar kỹ năng">
       {[1, 0.8, 0.6, 0.4, 0.2].map((rg) => (
         <polygon key={rg} points={poly(list.map(() => rg))} fill="none" stroke="#EFE3D5" strokeWidth="1" />
       ))}
@@ -187,8 +187,10 @@ function ExamHistory({ rows }) {
   );
 }
 
-const LE_DAU = 34;    // khoảng trắng đầu trang 2 trở đi
+const LE_DAU = 6;     // khoảng trắng đầu trang 2 trở đi (lề giấy 2cm đã do @page lo)
 const LE_CHAN = 62;   // chừa chân trang (trang cuối có dòng chân phiếu)
+const LE_CHAN_TRANG_1 = 8;   // trang 1 không có chân phiếu
+const KHE_SO = 12;           // khoảng cách tối thiểu giữa hai khối số liệu
 
 export default function ParentReportSheet({ v, coVan = "auto" }) {
   const units = (v.units || []).slice(0, 8);
@@ -232,18 +234,45 @@ export default function ParentReportSheet({ v, coVan = "auto" }) {
   useLayoutEffect(() => {
     const el = refPhieu.current;
     if (!el) return;
-    // Cả phần số liệu (.pr2-so) lẫn phần lời văn (.pr2-van) đều là các khối [data-khoi] xếp nối tiếp.
-    const khoi = [...el.querySelectorAll("[data-khoi]")];
+    const so = el.querySelector(".pr2-so");
+    const khoiSo = [...so.querySelectorAll(":scope > [data-khoi]")];
+    const khoiVan = [...el.querySelectorAll(".pr2-van [data-khoi]")];
+    const khoi = [...khoiSo, ...khoiVan];
+    khoi.forEach((k) => { k.style.marginTop = ""; });
+
+    // 1) TRANG 1 = toàn bộ số liệu – biểu đồ (15/12/2026, chủ TT). Phóng to nhất có thể (ZOOM_SO) mà vẫn vừa trang 1,
+    //    rồi chia phần dư đều vào khoảng cách giữa các khối để cuối trang không hở một mảng trắng.
+    const tran1 = CAO_TRANG - LE_CHAN_TRANG_1;
+    const caoSo = () => so.getBoundingClientRect().height;
+    let z = ZOOM_SO[0];
+    so.style.setProperty("--gso", `${KHE_SO}px`);
+    so.style.setProperty("--zso", String(z));
+    for (let i = 0; i < 12; i += 1) {
+      const h = caoSo();
+      if (h <= tran1 || z <= ZOOM_SO[1]) break;
+      z = Math.max(ZOOM_SO[1], Math.floor(z * Math.min(0.995, tran1 / h) * 1000) / 1000);
+      so.style.setProperty("--zso", String(z));
+    }
+    const du = tran1 - caoSo();
+    if (du > 0 && khoiSo.length > 1) {
+      so.style.setProperty("--gso", `${KHE_SO + Math.min(40, Math.floor(du / (khoiSo.length - 1)))}px`);
+    }
+    el.dataset.zoomSo = String(z);
+
+    // 2) Ngắt trang theo khối: không cắt đôi khối nào; phần lời văn LUÔN bắt đầu ở trang mới (trang 2).
     const dinhTo = () => el.getBoundingClientRect().top;
     const dan = (pt) => {
       el.style.setProperty("--cv", `${(pt * PX_MOI_PT).toFixed(2)}px`);
-      khoi.forEach((k) => { k.style.marginTop = ""; });
+      khoiVan.forEach((k) => { k.style.marginTop = ""; });
       let trang = 1;
       for (const k of khoi) {
+        k.style.marginTop = "";
         let tren = k.getBoundingClientRect().top - dinhTo();
         const cao = k.getBoundingClientRect().height;   // khối số liệu có zoom bên trong: phải đo kích thước thật
         const dauTrang = (trang - 1) * CAO_TRANG + (trang > 1 ? LE_DAU : 0);
-        if (tren + cao > trang * CAO_TRANG - LE_CHAN && tren > dauTrang + 1) {
+        const chan = trang === 1 ? LE_CHAN_TRANG_1 : LE_CHAN;
+        const sangTrang = k === khoiVan[0] || tren + cao > trang * CAO_TRANG - chan;
+        if (sangTrang && tren > dauTrang + 1) {
           const leSan = parseFloat(getComputedStyle(k).marginTop) || 0;
           const dich = trang * CAO_TRANG + LE_DAU;
           k.style.marginTop = `${leSan + dich - tren}px`;
@@ -267,6 +296,7 @@ export default function ParentReportSheet({ v, coVan = "auto" }) {
     const caoTo = soTrang * CAO_TRANG - 6;
     el.style.height = `${caoTo}px`;
     el.style.setProperty("--y-footer", `${caoTo - 46}px`);
+    el.style.setProperty("--cao-trang", `${CAO_TRANG}px`);
     el.dataset.soTrang = String(soTrang);
   });
   const baiDangHoc = units.find((u) => u.state === "current") || null;
@@ -496,7 +526,7 @@ export default function ParentReportSheet({ v, coVan = "auto" }) {
       {/* 2. TỔNG QUAN KỸ NĂNG — chỉ chương trình chấm theo kỹ năng mới có */}
       {coKyNang ? (
       <>
-      <div data-khoi><div className="pr2-z pr2-z--c2">
+      <div data-khoi className="pr2-hang"><div className="pr2-z pr2-z--c2">
       <div className="pr2-card pr2-c2" data-screen-label="02">
         <div className="pr2-card__hd">
           <span className="pr2-no">{stt()}</span>
@@ -533,38 +563,9 @@ export default function ParentReportSheet({ v, coVan = "auto" }) {
           </div>
         </div>
       </div>
-      </div></div>
-
-      {/* Bảng chi tiết đứng ngay sau thanh điểm kỹ năng (cùng nội dung) và vừa khít phần còn lại của trang 1;
-          biểu đồ radar xuống đầu trang 2. */}
-      {/* 5. CHI TIẾT ĐÁNH GIÁ — bảng rỗng thì bỏ hẳn, không để khung trống */}
-      {coChiTiet ? (
-      <div data-khoi><div className="pr2-z pr2-z--c5">
-      <div className="pr2-card pr2-c5" data-screen-label="05">
-        <div className="pr2-card__hd"><span className="pr2-no">{stt()}</span><h2>CHI TIẾT ĐÁNH GIÁ</h2></div>
-        <div className="pr2-drow hd">
-          <span>Hạng mục đánh giá</span>
-          <span>Điểm số<br /><small>(/100)</small></span>
-          <span>Mức đánh giá</span>
-          <span>Đạt được</span>
-          <span>Cần cải thiện</span>
-          <span>Nhận xét của giáo viên</span>
-        </div>
-        {v.detailRows.map((r, i) => (
-          <div className="pr2-drow" key={`${r.label || "d"}-${i}`}>
-            <span>{txt(r.label)}</span>
-            <span className="pr2-drow__sc">{num(r.score)}</span>
-            <span><Stars value={r.stars} /></span>
-            <span>{r.passed ? <i className="pr2-ok">✓</i> : <span className="pr2-dash">—</span>}</span>
-            <span>{r.need_improve ? <span className="pr2-warn">⚠</span> : <span className="pr2-dash">—</span>}</span>
-            <span className="pr2-drow__cmt">{r.comment || "—"}</span>
-          </div>
-        ))}
       </div>
-      </div></div>
-      ) : null}
 
-      <div data-khoi><div className="pr2-z pr2-z--radar">
+      <div className="pr2-z pr2-z--radar">
       <div className="pr2-card pr2-radar">
         <div className="pr2-radar__hd">
           <span>Biểu đồ kỹ năng</span>
@@ -580,7 +581,9 @@ export default function ParentReportSheet({ v, coVan = "auto" }) {
       ) : null}
 
       {/* 3. KHỐI CẤP 2 — ĐIỂM THI THÁNG / các khối khác — SẴN SÀNG KỲ THI */}
-      <div data-khoi><div className="pr2-z pr2-z--c3">
+      {/* Điểm thi tháng + Tiến độ cấp độ chung một hàng như bản thiết kế gốc (để riêng từng khối trải hết bề ngang thì
+          ba cột điểm / ba ô cấp độ đứng trơ trọi giữa khoảng trống). */}
+      <div data-khoi className="pr2-hang"><div className="pr2-z pr2-z--c3">
       {coDiemThiThang ? (
         <div className="pr2-card pr2-c3" data-screen-label="03">
           <div className="pr2-card__hd">
@@ -646,11 +649,11 @@ export default function ParentReportSheet({ v, coVan = "auto" }) {
         {v.mockFootnote ? <div className="pr2-foot-note">{v.mockFootnote}</div> : null}
       </div>
       )}
-      </div></div>
+      </div>
 
       {/* 4. TIẾN ĐỘ CẤP ĐỘ — chỉ khi thực sự chấm theo thang CEFR */}
       {coCapDoCefr ? (
-      <div data-khoi><div className="pr2-z pr2-z--c4">
+      <div className="pr2-z pr2-z--c4">
       <div className="pr2-card pr2-c4" data-screen-label="04">
         <div className="pr2-card__hd"><span className="pr2-no">{stt()}</span><h2>TIẾN ĐỘ HƯỚNG TỚI CẤP ĐỘ TIẾP THEO</h2></div>
         <div className={`pr2-level${v.nextLevelReq.length ? "" : " pr2-level--ba-o"}`}>
@@ -694,11 +697,12 @@ export default function ParentReportSheet({ v, coVan = "auto" }) {
           ) : null}
         </div>
       </div>
-      </div></div>
+      </div>
       ) : null}
+      </div>
 
       {/* 5. CHI TIẾT ĐÁNH GIÁ — bảng rỗng thì bỏ hẳn, không để khung trống */}
-      {!coKyNang && coChiTiet ? (
+      {coChiTiet ? (
       <div data-khoi><div className="pr2-z pr2-z--c5">
       <div className="pr2-card pr2-c5" data-screen-label="05">
         <div className="pr2-card__hd"><span className="pr2-no">{stt()}</span><h2>CHI TIẾT ĐÁNH GIÁ</h2></div>

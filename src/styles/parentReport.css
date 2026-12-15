@@ -368,7 +368,7 @@
 .pr2-sign__n.ph { font-size:calc(10.5px * var(--co-chu, 1)); font-style:italic; color:#A2958A; }
 
 /* ---------- chân phiếu ---------- */
-.pr2-footer { position:absolute; left:41px; top:var(--y-footer); width:973px; border-top:1.5px solid #F2E4D4; padding-top:13px; display:flex; align-items:center; gap:20px; }
+.pr2-footer { position:absolute; left:var(--le, 41px); top:var(--y-footer); width:973px; border-top:1.5px solid #F2E4D4; padding-top:13px; display:flex; align-items:center; gap:20px; }
 .pr2-footer b { font-size:calc(11px * var(--co-chu, 1)); font-weight:800; letter-spacing:1.2px; color:#F7610A; margin-left:3px; }
 .pr2-footer span { flex:1; text-align:center; font-size:calc(11px * var(--co-chu, 1)); font-style:italic; color:#6E645B; }
 .pr2-footer em { font-size:calc(11.5px * var(--co-chu, 1)); font-style:italic; color:#8A7C6E; }
@@ -380,7 +380,8 @@
      phiếu bị xén; còn chiều cao 1491px x 0.7526 = 29.7cm, đúng bằng chiều cao
      A4, chỉ cần làm tròn lệch một chút là rớt sang trang thứ hai — đúng hiện
      tượng chủ dự án gặp. */
-  @page { size:A4 portrait; margin:6mm; }
+  /* 15/12/2026 chủ TT: lề A4 chuẩn 2-2-2-1 cm (trên 2, phải 1, dưới 2, trái 2) = LE_IN_MM trong utils/coChuBaoCao.js. */
+  @page { size:A4 portrait; margin:20mm 10mm 20mm 20mm; }
   body * { visibility:hidden !important; }
   .pr2-root, .pr2-root * { visibility:visible !important; }
   .pr2-noprint { display:none !important; }
@@ -414,7 +415,9 @@
   /* 14/12/2026: tỉ lệ in CỐ ĐỊNH 0,7 (= TY_LE_IN trong utils/coChuBaoCao.js). Tờ phiếu dài nhiều trang, mỗi trang
      cao CAO_TRANG px; ParentReportSheet.jsx đã tự đẩy từng khối lời văn sang đầu trang sau nên chỗ trình duyệt ngắt
      trang luôn rơi vào khoảng trắng. overflow phải visible: khối bị cắt (overflow:hidden) có thể không được chia trang. */
-  .pr2-sheet { zoom:0.7; box-shadow:none; overflow:visible; background-image:none !important; }
+  /* 15/12/2026: lề giấy đã do @page lo nên bỏ lề ngang 41px của bản xem; 973px x 0,699 = 680,1px = vừa 180mm. */
+  .pr2-sheet { zoom:0.699; box-shadow:none; overflow:visible; background-image:none !important;
+    width:973px !important; min-width:973px !important; }
   .pr2-root, .pr2-root * { -webkit-print-color-adjust:exact !important; print-color-adjust:exact !important; }
   /* In phiếu cả lớp (01/12/2026): mỗi tờ một trang A4, tờ cuối không ngắt để
      khỏi sinh trang trắng. */
@@ -544,10 +547,11 @@
    --cv = cỡ chữ lời văn tính bằng px bản thiết kế (in ra nhân 0,7), do ParentReportSheet.jsx đặt.
    Mỗi phần tử [data-khoi] là một khối không cắt đôi khi ngắt trang.
    ========================================================================== */
-.pr2-sheet { --cv:24.76px;
-  /* Vạch báo chỗ ngắt trang khi xem trên màn hình (không in). 1538px = CAO_TRANG. */
-  background-image:repeating-linear-gradient(to bottom, transparent 0, transparent 1536px, #D9CFC3 1536px, #D9CFC3 1538px); }
-.pr2-van { margin:16px 41px 0; }
+.pr2-sheet { --cv:24.76px; --le:41px; --cao-trang:1389px;
+  /* Vạch báo chỗ ngắt trang khi xem trên màn hình (không in). --cao-trang = CAO_TRANG, do ParentReportSheet.jsx đặt. */
+  background-image:repeating-linear-gradient(to bottom, transparent 0, transparent calc(var(--cao-trang) - 2px),
+    #D9CFC3 calc(var(--cao-trang) - 2px), #D9CFC3 var(--cao-trang)); }
+.pr2-van { margin:16px var(--le) 0; }
 .pr2-van .pr2-card { position:static; width:auto; height:auto; min-height:0; }
 .pr2-van [data-khoi] { margin-top:16px; }
 .pr2-van > .pr2-c6 > [data-khoi]:first-child, .pr2-van > [data-khoi]:first-child { margin-top:0; }
@@ -625,11 +629,13 @@
    ngang 671px rồi phóng 1,45 lần cho vừa bề ngang trang (973px) -> chữ 13px in ra ~10pt thay vì ~7pt.
    Thẻ vẫn position:relative vì bên trong còn phần tử đặt toạ độ tuyệt đối (3 ô lộ trình, biểu đồ radar).
    ========================================================================== */
-.pr2-so { padding:18px 41px 0; }
-.pr2-so [data-khoi] { margin-top:12px; }
+/* 15/12/2026 (lần 3): chủ TT về lại 2 trang — TOÀN BỘ phần số liệu nằm gọn trang 1. --zso (độ phóng) và --gso (khoảng
+   cách giữa các khối) do ParentReportSheet.jsx tính: phóng to nhất mà vẫn vừa trang, phần dư chia đều vào khoảng cách. */
+.pr2-so { padding:4px var(--le) 0; }
+.pr2-so > [data-khoi] { margin-top:var(--gso, 12px); }
 .pr2-so > [data-khoi]:first-child { margin-top:0; }
 /* 1,45 chứ không 1,5: ở 1,5 bảng chi tiết 7 dòng hụt ~10px so với phần còn lại của trang 1, để trống 1/5 trang. */
-.pr2-z { zoom:1.45; width:671px; position:relative; }
+.pr2-z { zoom:var(--zso, 1.45); width:calc(973px / var(--zso, 1.45)); position:relative; }
 .pr2-z > .pr2-card, .pr2-z > .pr2-stats { position:relative; left:0; top:0; width:100%; }
 
 /* đầu phiếu: logo + tên phiếu + ô tháng, giữ cỡ gốc (chữ vốn đã to) */
@@ -656,7 +662,7 @@
 
 /* 2. kỹ năng: cột thanh điểm giãn theo bề ngang */
 .pr2-z .pr2-bar { grid-template-columns:79px 1fr 30px 37px 37px; }
-.pr2-z .pr2-c2colhd { width:427px; grid-template-columns:79px 1fr 30px 37px 37px; }
+.pr2-z .pr2-c2colhd { width:calc(100% - 220px); grid-template-columns:79px 1fr 30px 37px 37px; }
 .pr2-z .pr2-radar svg { left:calc(50% - 202px); }
 
 /* 3, 4 */
@@ -675,3 +681,18 @@
 .pr2-z .pr2-skill { height:auto; min-height:187px; }
 .pr2-z .pr2-big { padding-bottom:10px; }
 .pr2-z .pr2-panel__lb { white-space:nowrap; letter-spacing:0; }
+
+/* Hai khối chung một hàng (kỹ năng + biểu đồ radar; điểm thi tháng + tiến độ cấp độ) như bản thiết kế gốc. Bề rộng
+   tính trên 973px trừ khe 12px, chia theo tỉ lệ rồi chia cho độ phóng. Hàng chỉ còn một khối thì khối đó trải hết. */
+.pr2-hang { display:flex; gap:12px; align-items:stretch; }
+.pr2-hang > .pr2-z { width:calc(480.5px / var(--zso, 1.45)); }
+.pr2-hang > .pr2-z--c2 { width:calc(576.6px / var(--zso, 1.45)); }
+.pr2-hang > .pr2-z--radar { width:calc(384.4px / var(--zso, 1.45)); }
+.pr2-hang > .pr2-z:only-child { width:calc(973px / var(--zso, 1.45)); }
+.pr2-hang > .pr2-z > .pr2-card { height:100%; }
+/* radar co theo bề ngang khối thay vì cắt mép */
+.pr2-hang .pr2-radar { display:flex; flex-direction:column; }
+.pr2-hang .pr2-radar svg { position:static; flex:1 1 0; width:100%; height:0; min-height:0; margin:4px 0 6px; }
+
+/* Đặt CUỐI file: khai báo --le:41px ở khối “PHẦN LỜI VĂN” phía trên đứng sau @media print nên sẽ đè mất nếu để ở đó. */
+@media print { .pr2-sheet { --le:0px; } }
