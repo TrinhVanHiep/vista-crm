@@ -42,6 +42,21 @@ function Stars({ value, max = 5 }) {
   );
 }
 
+/** Huy hiệu cấp độ: phần trước dấu cách in to, phần sau in nhỏ (thiết kế cho tên ngắn kiểu "A1 Movers").
+ *  15/12/2026: tên dài không dấu cách (vd "FP1+OPW1") tràn khỏi huy hiệu rộng 61px -> chữ tự nhỏ lại theo độ dài. */
+function HuyHieuCapDo({ ten, next = false }) {
+  const [dau, ...sau] = String(ten || "—").trim().split(/\s+/);
+  const duoi = sau.join(" ");
+  const coDau = dau.length <= 3 ? 24 : Math.max(7, Math.floor(70 / dau.length));
+  const coDuoi = duoi.length <= 7 ? 13.5 : Math.max(6, Math.floor(76 / duoi.length));
+  return (
+    <div className={`pr2-badge${next ? " next" : ""}`}>
+      <b style={{ fontSize: coDau }}>{dau}</b>
+      <span style={{ fontSize: coDuoi }}>{duoi}</span>
+    </div>
+  );
+}
+
 const Delta = ({ value, unit = "" }) =>
   !isNum(value) || Number(value) === 0 ? null : (
     <span className={Number(value) > 0 ? "" : "down"}>
@@ -659,10 +674,7 @@ export default function ParentReportSheet({ v, coVan = "auto" }) {
         <div className={`pr2-level${v.nextLevelReq.length ? "" : " pr2-level--ba-o"}`}>
           <div className="pr2-lvl">
             <div className="pr2-lvl__lb">Cấp độ hiện tại</div>
-            <div className="pr2-badge">
-              <b>{(v.cefrCurrent || v.levelName || "—").split(" ")[0]}</b>
-              <span>{(v.cefrCurrent || v.levelName || "").split(" ").slice(1).join(" ")}</span>
-            </div>
+            <HuyHieuCapDo ten={v.cefrCurrent || v.levelName} />
             <div className="pr2-cefr">CEFR</div>
           </div>
           <div className="pr2-lvl">
@@ -676,10 +688,7 @@ export default function ParentReportSheet({ v, coVan = "auto" }) {
           </div>
           <div className="pr2-lvl">
             <div className="pr2-lvl__lb">Mục tiêu tiếp theo</div>
-            <div className="pr2-badge next">
-              <b>{(v.cefrTarget || "—").split(" ")[0]}</b>
-              <span>{(v.cefrTarget || "").split(" ").slice(1).join(" ")}</span>
-            </div>
+            <HuyHieuCapDo ten={v.cefrTarget} next />
             <div className="pr2-cefr">CEFR</div>
           </div>
           {/* File nhập chưa có cột "điều kiện lên cấp" nên ô này thường rỗng —

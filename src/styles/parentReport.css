@@ -696,3 +696,7 @@
 
 /* Đặt CUỐI file: khai báo --le:41px ở khối “PHẦN LỜI VĂN” phía trên đứng sau @media print nên sẽ đè mất nếu để ở đó. */
 @media print { .pr2-sheet { --le:0px; } }
+
+/* Huy hiệu cấp độ: chữ không được lọt ra ngoài viền (cỡ chữ tự co trong HuyHieuCapDo). */
+.pr2-badge { overflow:hidden; padding:0 3px; text-align:center; }
+.pr2-badge b, .pr2-badge span { white-space:nowrap; max-width:100%; }
