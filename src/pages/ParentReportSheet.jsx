@@ -602,7 +602,7 @@ export default function ParentReportSheet({ v, coVan = "auto" }) {
       {coDiemThiThang ? (
         <div className="pr2-card pr2-c3" data-screen-label="03">
           <div className="pr2-card__hd">
-            <span className="pr2-no">{stt()}</span><h2>ĐIỂM THI THÁNG</h2>
+            <span className="pr2-no">{stt()}</span><h2>ĐIỂM THI CÁC THÁNG</h2>
             <span className="pr2-right">Kết quả đã lưu từ đầu năm học</span>
           </div>
           <div className="pr2-mock">
@@ -670,24 +670,16 @@ export default function ParentReportSheet({ v, coVan = "auto" }) {
       {coCapDoCefr ? (
       <div className="pr2-z pr2-z--c4">
       <div className="pr2-card pr2-c4" data-screen-label="04">
-        <div className="pr2-card__hd"><span className="pr2-no">{stt()}</span><h2>TIẾN ĐỘ HƯỚNG TỚI CẤP ĐỘ TIẾP THEO</h2></div>
-        <div className={`pr2-level${v.nextLevelReq.length ? "" : " pr2-level--ba-o"}`}>
+        <div className="pr2-card__hd"><span className="pr2-no">{stt()}</span><h2>TIẾN ĐỘ HỌC TẬP</h2></div>
+        {/* 15/12/2026 chủ TT: khối này chỉ còn hai ô "Cấp độ hiện tại" và "Mục tiêu hướng tới" (bỏ vòng tiến độ %). */}
+        <div className={`pr2-level${v.nextLevelReq.length ? " pr2-level--co-dk" : " pr2-level--hai-o"}`}>
           <div className="pr2-lvl">
             <div className="pr2-lvl__lb">Cấp độ hiện tại</div>
             <HuyHieuCapDo ten={v.cefrCurrent || v.levelName} />
             <div className="pr2-cefr">CEFR</div>
           </div>
           <div className="pr2-lvl">
-            <div className="pr2-lvl__lb">Tiến độ tổng thể</div>
-            <div className="pr2-donut" style={{ background: `conic-gradient(#1A8A45 0 ${isNum(v.cefrProgress) ? clamp(Number(v.cefrProgress), 0, 100) : 0}%, #E7E0D8 0)` }}>
-              <span>{num(v.cefrProgress, "%")}</span>
-            </div>
-            <div className="pr2-stat__sub tight" style={{ marginTop: 8 }}>
-              {v.cefrTarget ? <>Đang tiến gần đến<br />{v.cefrTarget}</> : "—"}
-            </div>
-          </div>
-          <div className="pr2-lvl">
-            <div className="pr2-lvl__lb">Mục tiêu tiếp theo</div>
+            <div className="pr2-lvl__lb">Mục tiêu hướng tới</div>
             <HuyHieuCapDo ten={v.cefrTarget} next />
             <div className="pr2-cefr">CEFR</div>
           </div>

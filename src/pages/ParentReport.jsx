@@ -654,7 +654,7 @@ export default function ParentReport() {
 
     if (v.isSecondary && v.monthlyExams.length) {
       L.push("");
-      L.push("── ĐIỂM THI THÁNG ──");
+      L.push("── ĐIỂM THI CÁC THÁNG ──");
       v.monthlyExams.forEach((x) => {
         const d = isNum(x.delta) && x.delta !== 0 ? ` (${x.delta > 0 ? "+" : "-"}${round1(Math.abs(x.delta))})` : "";
         L.push(`• ${x.label}: ${showNum(x.score, "/10")}${d}`);
@@ -692,11 +692,9 @@ export default function ParentReport() {
 
     if (v.cefrCurrent || v.cefrTarget || v.nextLevelReq.length) {
       L.push("");
-      L.push("── TIẾN ĐỘ LÊN CẤP ĐỘ TIẾP THEO ──");
+      L.push("── TIẾN ĐỘ HỌC TẬP ──");
       if (v.cefrCurrent || v.cefrTarget) {
-        L.push(`${showText(v.cefrCurrent)} → ${showText(v.cefrTarget)}${
-          v.cefrProgress !== null ? ` (${round1(v.cefrProgress)}%)` : ""
-        }`);
+        L.push(`Cấp độ hiện tại: ${showText(v.cefrCurrent)} → Mục tiêu hướng tới: ${showText(v.cefrTarget)}`);
       }
       if (v.nextLevelReq.length) {
         L.push(`Để đạt ${v.cefrTarget || "cấp độ tiếp theo"}, cần:`);

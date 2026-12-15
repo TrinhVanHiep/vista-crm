@@ -700,3 +700,19 @@
 /* Huy hiệu cấp độ: chữ không được lọt ra ngoài viền (cỡ chữ tự co trong HuyHieuCapDo). */
 .pr2-badge { overflow:hidden; padding:0 3px; text-align:center; }
 .pr2-badge b, .pr2-badge span { white-space:nowrap; max-width:100%; }
+
+/* 15/12/2026 chủ TT: tiêu đề khối không được rớt hai dòng; khối "Tiến độ học tập" còn hai ô. */
+.pr2-z .pr2-card__hd h2 { white-space:nowrap; }
+.pr2-z .pr2-card__hd .pr2-right { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; min-width:0; font-size:11.5px; }
+.pr2-z .pr2-level.pr2-level--hai-o { grid-template-columns:1fr 1fr; }
+.pr2-z .pr2-level.pr2-level--co-dk { grid-template-columns:1fr 1fr 1.6fr; }
+/* Điểm thi các tháng ở nửa hàng: cột biểu đồ được co (minmax 0) để ô "Tháng này" bên phải không bị đẩy ra ngoài. */
+.pr2-z .pr2-c3 .pr2-mock { grid-template-columns:minmax(0, 1fr) 133px; }
+/* Chung hàng với "Tiến độ học tập" (chỉ còn hai ô): điểm thi rộng 60%, tiến độ 40%. Hai dòng chú thích phụ ("Kết quả đã
+   lưu từ đầu năm học", "Thang điểm 10") bỏ đi cho tiêu đề khỏi chật — thang 10 đã ghi ở ô tháng này (x / 10). */
+.pr2-hang > .pr2-z--c3:not(:only-child) { width:calc(576.6px / var(--zso, 1.45)); }
+.pr2-hang > .pr2-z--c4 { width:calc(384.4px / var(--zso, 1.45)); }
+.pr2-hang .pr2-c3 .pr2-card__hd .pr2-right, .pr2-hang .pr2-c3 .pr2-mock__date { display:none; }
+.pr2-hang .pr2-c3 .pr2-mock__ttl { padding:0 8px 0 12px; }
+.pr2-hang .pr2-c3 .pr2-mock__ttl b { font-size:12.5px; }
+.pr2-z--c3:only-child .pr2-card__hd .pr2-right, .pr2-z--c3:only-child .pr2-mock__date { display:revert; }
