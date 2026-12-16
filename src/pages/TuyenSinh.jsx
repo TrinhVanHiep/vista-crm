@@ -80,8 +80,14 @@ function ThemHoSo({ danhMuc, onDong, onXong }) {
           </Field>
         </div>
         <div style={{ gridColumn: "1 / -1" }}>{oChu("ghi_chu", "Ghi chú")}</div>
+        <label style={{ gridColumn: "1 / -1", display: "flex", gap: 8, alignItems: "center", fontSize: 13.5 }}>
+          <input type="checkbox" checked={!!f.ph_dong_y} onChange={(e) => setF({ ...f, ph_dong_y: e.target.checked })} />
+          Phụ huynh đồng ý cung cấp thông tin cho trung tâm
+        </label>
       </div>
-      <p style={{ fontSize: 12.5, color: "#5B616B", marginBottom: 0 }}>Cần ít nhất tên phụ huynh hoặc số điện thoại để liên hệ.</p>
+      <p style={{ fontSize: 12.5, color: "#5B616B", marginBottom: 0 }}>
+        Cần ít nhất tên phụ huynh hoặc số điện thoại để liên hệ. Bước G0 · Tiếp nhận tự đạt khi đủ thông tin, có người sale chính và phụ huynh đã đồng ý.
+      </p>
     </Modal>
   );
 }

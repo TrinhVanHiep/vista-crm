@@ -9,7 +9,7 @@ import { gioVN, o, oDau, oNhap } from "./dung-chung";
  * vụ, không trừ thi đua. Việc do hệ thống sinh tự đóng khi hồ sơ sang bước (không có nút “Xong”); việc giao tay báo
  * xong phải ghi kết quả. Luật ở tuyen_sinh/cong_viec.py.
  */
-const NHOM = [["cua_toi", "Việc của tôi"], ["doi", "Cả đội"], ["qua_han", "Quá hạn"], ["cho_phan_cong", "Chờ phân công"], ["da_dong", "Đã đóng (30 ngày)"]];
+const NHOM = [["cua_toi", "Việc của tôi"], ["doi", "Cả đội"], ["qua_han", "Quá hạn"], ["cho_phan_cong", "Chờ phân công"], ["kiem_duyet", "Kiểm duyệt"], ["da_dong", "Đã đóng (30 ngày)"]];
 
 const NhanViec = ({ v }) => (v.trang_thai === "xong" ? <Badge tone="green">Đã xong</Badge>
   : v.trang_thai === "huy" ? <Badge tone="gray">Đã huỷ</Badge>

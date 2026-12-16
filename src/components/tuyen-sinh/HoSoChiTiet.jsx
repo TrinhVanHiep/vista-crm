@@ -2,10 +2,11 @@ import { useCallback, useEffect, useState } from "react";
 import { Button, Card, Field, Modal } from "../../ui";
 import { listClassroomsAll } from "../../services/calendarService";
 import {
-  ghiKetQuaDemo, hanhDongHoSo, layChiTietHoSo, loiTuyenSinh, suaHoSoTuyenSinh,
+  chuanBiDemo, ghiKetQuaDemo, hanhDongHoSo, layChiTietHoSo, loiTuyenSinh, suaHoSoTuyenSinh,
 } from "../../services/tuyenSinhService";
 import { NhanDemo, NhanTT, NhanTrangThai, gioVN, kyHieu, ngayVN, o, oDau, oNhap } from "./dung-chung";
 import { BangViec, HopViec } from "./CongViec";
+import { DiemKyNang, HopCong, KhoiKiemDuyet } from "./KiemDuyet";
 
 /**
  * Hồ sơ & điều phối (tab 03, giai đoạn 1): thông tin học sinh, trạng thái + bước tiếp, đội ngũ phụ trách, kết quả
@@ -24,30 +25,26 @@ const TRUONG = [["ho_ten", "Họ tên học sinh"], ["khoi_lop", "Lớp đang h�
   ["email", "Email"], ["chuong_trinh", "Chương trình quan tâm"], ["nguoi_gioi_thieu", "Người giới thiệu"]];
 
 /**
- * Sáu bước hiển thị theo giao diện V4.4. Chỉ suy ra từ dữ liệu đã có, KHÔNG phải bước duyệt (10 bước duyệt G0–G9 làm ở
- * đợt 2). Các bước không bắt buộc theo thứ tự (demo có thể trước đầu vào) nên đánh dấu xong độc lập; bước đang làm là bước
- * đầu tiên chưa xong. "Chăm sóc" mở ở đợt sau.
+ * Sáu bước theo giao diện V4.4, gắn với cổng kiểm duyệt (đợt 2): Tiếp nhận = G0, Đầu vào = G1, Học demo = G2 + G3,
+ * Tư vấn = G4, Ghi danh = G5 + đã ghi danh. Bước xong khi mọi cổng của nó đã duyệt; có cổng bị trả lại / cần duyệt lại thì
+ * đỏ; đang chờ duyệt thì vàng. "Chăm sóc" (G6–G9) mở ở đợt 5.
  */
+const BUOC = [["Tiếp nhận", ["G0"]], ["Đầu vào", ["G1"]], ["Học demo", ["G2", "G3"]], ["Tư vấn", ["G4"]], ["Ghi danh", ["G5"]]];
 function buocHoSo(h) {
-  const tt = h.trang_thai;
-  const daDemo = h.lich_demo.some((d) => d.trang_thai === "co_mat");
-  const ds = [
-    ["Tiếp nhận", !!h.sale_chinh],
-    ["Đầu vào", !!h.dau_vao?.luc],
-    ["Học demo", daDemo],
-    ["Tư vấn", tt === "da_ghi_danh"],
-    ["Ghi danh", tt === "da_ghi_danh"],
-  ];
-  let daChon = tt === "luu_tru";
-  const kq = ds.map(([ten, xong]) => {
+  const tt = Object.fromEntries((h.kiem_duyet || []).map((g) => [g.cong, g.trang_thai]));
+  let daChon = h.trang_thai === "luu_tru";
+  const kq = BUOC.map(([ten, cong]) => {
+    const xong = cong.every((c) => tt[c] === "da_duyet") && (ten !== "Ghi danh" || h.trang_thai === "da_ghi_danh");
     if (xong) return { ten, tt: "xong" };
-    if (!daChon) { daChon = true; return { ten, tt: "dang" }; }
-    return { ten, tt: "" };
+    const loi = cong.some((c) => ["tra_lai", "can_duyet_lai"].includes(tt[c]));
+    const cho = cong.some((c) => tt[c] === "cho_duyet");
+    if (!daChon) { daChon = true; return { ten, tt: loi ? "loi" : cho ? "cho" : "dang" }; }
+    return { ten, tt: loi ? "loi" : cho ? "cho" : "" };
   });
   return [...kq, { ten: "Chăm sóc", tt: "sau" }];
 }
 
-export default function HoSoChiTiet({ id, danhMuc, toiId, onDong, onDoi, khung = false }) {
+const TRONG = { fontSize: 13, color: "#5B616B" };export default function HoSoChiTiet({ id, danhMuc, toiId, onDong, onDoi, khung = false }) {
   const [hopViec, setHopViec] = useState(null);   // {kieu, viec} — báo xong / huỷ / giao lại một việc
   const [h, setH] = useState(null);
   const [loi, setLoi] = useState("");
@@ -55,6 +52,7 @@ export default function HoSoChiTiet({ id, danhMuc, toiId, onDong, onDoi, khung =
   const [hop, setHop] = useState(null); // {kieu, ...} — hộp thoại con đang mở
   const [f, setF] = useState({});
   const [lop, setLop] = useState([]);
+  const [cong, setCong] = useState(null);         // cổng kiểm duyệt đang mở
 
   const tai = useCallback(() => {
     if (!id) return;
@@ -97,7 +95,82 @@ export default function HoSoChiTiet({ id, danhMuc, toiId, onDong, onDoi, khung =
     </Field>
   );
 
+  const kd = h?.danh_muc_kd || {};
+  const ttCong = Object.fromEntries((h?.kiem_duyet || []).map((g) => [g.cong, g.trang_thai]));
+  const chon = (khoa, nhan, ds, batBuoc = true) => (
+    <Field label={nhan} {...(batBuoc ? { required: true } : {})}>
+      <select style={oNhap} value={f[khoa] || ""} onChange={(e) => setF({ ...f, [khoa]: e.target.value })}>
+        <option value="">— Chọn —</option>
+        {ds.map((x) => <option key={x.ma} value={x.ma}>{x.ten}</option>)}
+      </select>
+    </Field>
+  );
   const HOP = {
+    "chan-dung": {
+      tieuDe: "Chân dung đầu vào",
+      than: (
+        <>
+          <div style={{ display: "grid", gridTemplateColumns: "2fr 1fr", gap: 12 }}>
+            {oChu("bai", "Bài kiểm tra / nguồn bài làm")}
+            {oChu("ngay", "Ngày làm", { kieu: "date" })}
+          </div>
+          <div>
+            <div style={{ fontSize: 13, fontWeight: 600, marginBottom: 6 }}>Điểm từng kỹ năng (%) — kỹ năng chưa đo để trống = N/A</div>
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: 10 }}>
+              {(kd.ky_nang || []).map((k) => (
+                <Field key={k.ma} label={k.ten}>
+                  <input style={oNhap} type="number" min="0" max="100" value={f.ky_nang?.[k.ma] ?? ""}
+                         onChange={(e) => setF({ ...f, ky_nang: { ...(f.ky_nang || {}), [k.ma]: e.target.value } })} />
+                </Field>
+              ))}
+            </div>
+          </div>
+          {oChu("muc_tieu", "Mục tiêu và nhu cầu học", { nhieuDong: true, batBuoc: true })}
+          {oChu("minh_chung", "Minh chứng, điểm mạnh và hạn chế", { nhieuDong: true, batBuoc: true })}
+          {oChu("ho_tro", "Định hướng demo và hỗ trợ", { nhieuDong: true, batBuoc: true })}
+          <p style={{ ...TRONG, margin: 0 }}>Lưu xong, mở mục Kiểm duyệt › G1 để gửi QLĐT duyệt. Sửa chân dung đã duyệt thì G1 cần duyệt lại.</p>
+        </>
+      ),
+      luu: () => gui(() => hanhDongHoSo(id, "chan-dung", f)),
+    },
+    "chuan-bi": {
+      tieuDe: "Chuẩn bị buổi demo",
+      than: oChu("chuan_bi", "Nội dung chuẩn bị và tiêu chí quan sát (vd. hiểu hướng dẫn, phản xạ nói, nhiệm vụ lớp)", { nhieuDong: true, batBuoc: true }),
+      luu: () => gui(() => chuanBiDemo(f.demo, { chuan_bi: f.chuan_bi })),
+    },
+    "phuong-an": {
+      tieuDe: "Phương án xếp lớp",
+      than: (
+        <>
+          <Field label="Lớp đề xuất" required>
+            <select style={oNhap} value={f.classroom || ""} onChange={(e) => setF({ ...f, classroom: e.target.value })}>
+              <option value="">— Chọn lớp —</option>
+              {lop.filter((l) => !["completed", "closed", "dissolved"].includes(l.status)).map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}
+            </select>
+          </Field>
+          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 12 }}>
+            {chon("hinh_thuc", "Hình thức", kd.hinh_thuc || [])}
+            {oChu("ngay_bat_dau", "Ngày học đầu dự kiến", { kieu: "date", batBuoc: true })}
+            {oChu("so_buoi", "Số buổi", { kieu: "number", batBuoc: true })}
+          </div>
+          {oChu("muc_tieu", "Mục tiêu, căn cứ phù hợp chương trình", { nhieuDong: true, batBuoc: true })}
+          {oChu("ho_tro", "Phương án hỗ trợ cá nhân", { nhieuDong: true, batBuoc: true })}
+          <p style={{ ...TRONG, margin: 0 }}>Học phí, giảm trừ lập ở đợt 4 (Ghi danh). Phương án gửi QLĐT duyệt ở G4.</p>
+        </>
+      ),
+      luu: () => gui(() => hanhDongHoSo(id, "phuong-an", f)),
+    },
+    "tu-van": {
+      tieuDe: "Phản hồi của phụ huynh về phương án lớp",
+      than: (
+        <>
+          {chon("phan_hoi", "Phụ huynh", kd.phan_hoi || [])}
+          {oChu("ghi_chu", "Ghi chú (không bắt buộc)", { nhieuDong: true })}
+          <p style={{ ...TRONG, margin: 0 }}>G5 cần phụ huynh “Đồng ý lộ trình” đúng phương án lớp đã được duyệt ở G4.</p>
+        </>
+      ),
+      luu: () => gui(() => hanhDongHoSo(id, "tu-van", f)),
+    },
     "trang-thai": {
       tieuDe: `Chuyển sang “${f.ten || ""}”`,
       than: (
@@ -106,8 +179,8 @@ export default function HoSoChiTiet({ id, danhMuc, toiId, onDong, onDoi, khung =
           {oChu("ly_do", f.trang_thai === "luu_tru" ? "Lý do lưu trữ" : "Ghi chú (không bắt buộc)", { nhieuDong: true, batBuoc: f.trang_thai === "luu_tru" })}
           {f.trang_thai === "da_ghi_danh" ? (
             <p style={{ fontSize: 13, color: "#5B616B", margin: 0 }}>
-              Giai đoạn 1 chỉ đánh dấu hồ sơ đã ghi danh. Lập khoản học phí và ghi nhận thu vẫn làm ở Tài chính › Học phí &amp; Công nợ
-              (nút “Đăng ký học”); nối tự động ở giai đoạn 3.
+              Hiện chỉ đánh dấu hồ sơ đã ghi danh (cần G5 đã duyệt). Lập khoản học phí và ghi nhận thu vẫn làm ở Tài chính ›
+              Học phí &amp; Công nợ (nút “Đăng ký học”); nối tự động ở đợt 4.
             </p>
           ) : null}
         </>
@@ -192,11 +265,12 @@ export default function HoSoChiTiet({ id, danhMuc, toiId, onDong, onDoi, khung =
             </select>
           </Field>
           {(f.ket_qua || "co_mat") === "co_mat" ? oChu("diem", "Điểm đánh giá (0–10, không bắt buộc)", { kieu: "number" }) : null}
+          {(f.ket_qua || "co_mat") === "co_mat" ? chon("ket_luan", "Kết luận đề xuất", kd.ket_luan_demo || []) : null}
           {oChu("danh_gia", (f.ket_qua || "co_mat") === "co_mat" ? "Nhận xét của giáo viên sau demo" : "Ghi chú", {
             nhieuDong: true, batBuoc: (f.ket_qua || "co_mat") === "co_mat" })}
         </>
       ),
-      luu: () => gui(() => ghiKetQuaDemo(f.demo, { ket_qua: f.ket_qua || "co_mat", diem: f.diem, danh_gia: f.danh_gia })),
+      luu: () => gui(() => ghiKetQuaDemo(f.demo, { ket_qua: f.ket_qua || "co_mat", diem: f.diem, danh_gia: f.danh_gia, ket_luan: f.ket_luan })),
     },
     "giao-viec": {
       tieuDe: "Giao việc trên hồ sơ này",
@@ -225,6 +299,10 @@ export default function HoSoChiTiet({ id, danhMuc, toiId, onDong, onDoi, khung =
             </Field>
           </div>
           {oChu("ghi_chu", "Ghi chú", { nhieuDong: true })}
+          <label style={{ display: "flex", gap: 8, alignItems: "center", fontSize: 13.5 }}>
+            <input type="checkbox" checked={!!f.ph_dong_y} onChange={(e) => setF({ ...f, ph_dong_y: e.target.checked })} />
+            Phụ huynh đồng ý cung cấp thông tin cho trung tâm
+          </label>
         </>
       ),
       luu: () => gui(() => suaHoSoTuyenSinh(id, f)),
@@ -237,7 +315,7 @@ export default function HoSoChiTiet({ id, danhMuc, toiId, onDong, onDoi, khung =
     <>
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(300px, 1fr))", gap: 14 }}>
         <Card title="Thông tin" action={suaDuoc ? <Button size="sm" onClick={() => moHop("sua", Object.fromEntries(
-          [...TRUONG.map(([k]) => k), "ngay_sinh", "nguon", "ghi_chu"].map((k) => [k, h[k] ?? ""])))}>Sửa</Button> : null}>
+          [...TRUONG.map(([k]) => k), "ngay_sinh", "nguon", "ghi_chu", "ph_dong_y"].map((k) => [k, h[k] ?? ""])))}>Sửa</Button> : null}>
           <Dong nhan="Phụ huynh">{h.phu_huynh}</Dong>
           <Dong nhan="Số điện thoại">{h.sdt}</Dong>
           <Dong nhan="Email">{h.email}</Dong>
@@ -245,6 +323,7 @@ export default function HoSoChiTiet({ id, danhMuc, toiId, onDong, onDoi, khung =
           <Dong nhan="Chương trình">{h.chuong_trinh}</Dong>
           <Dong nhan="Người giới thiệu">{h.nguoi_gioi_thieu}</Dong>
           <Dong nhan="Ghi chú">{h.ghi_chu}</Dong>
+          <Dong nhan="PH đồng ý cung cấp TT">{h.ph_dong_y ? "Đã đồng ý" : <span style={{ color: "#B91C1C" }}>Chưa xác nhận</span>}</Dong>
         </Card>
       
         <Card title="Đội ngũ phụ trách" action={suaDuoc && h.trang_thai !== "da_ghi_danh" ? (
@@ -274,23 +353,61 @@ export default function HoSoChiTiet({ id, danhMuc, toiId, onDong, onDoi, khung =
         </Card>
       </div>
       
-      <Card title="Kết quả đầu vào" action={suaDuoc ? <Button size="sm" onClick={() => moHop("dau-vao", {
-        diem: h.dau_vao.diem ?? "", nhan_xet: h.dau_vao.nhan_xet || "" })}>{h.dau_vao.luc ? "Sửa" : "Nhập kết quả"}</Button> : null}>
-        {h.dau_vao.luc ? (
-          <>
-            <Dong nhan="Điểm">{h.dau_vao.diem == null ? "" : `${Number(h.dau_vao.diem)} / 100`}</Dong>
-            <Dong nhan="Nhận xét">{h.dau_vao.nhan_xet}</Dong>
-            <Dong nhan="Người đánh giá">{`${h.dau_vao.boi} · ${gioVN(h.dau_vao.luc)}`}</Dong>
-          </>
-        ) : <div style={{ fontSize: 13, color: "#5B616B" }}>Chưa có kết quả đầu vào. Hiện nhập tay; sẽ nối với bài kiểm tra đầu vào khi phần học trực tuyến chạy chính thức.</div>}
+      <Card title="Kiểm duyệt G0–G5">
+        <KhoiKiemDuyet h={h} onMo={setCong} />
       </Card>
-      
+
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(300px, 1fr))", gap: 14 }}>
+        <Card title="Chân dung đầu vào" action={h.quyen.chan_dung ? <Button size="sm" onClick={() => moHop("chan-dung", {
+          bai: h.chan_dung.bai || "", ngay: h.chan_dung.ngay || "", ky_nang: { ...(h.chan_dung.ky_nang || {}) },
+          muc_tieu: h.chan_dung.muc_tieu || "", minh_chung: h.chan_dung.minh_chung || "", ho_tro: h.chan_dung.ho_tro || "" })}>
+          {h.chan_dung.boi ? "Sửa" : "Nhập chân dung"}</Button> : null}>
+          {h.chan_dung.boi ? (
+            <>
+              <Dong nhan="Bài kiểm tra">{[h.chan_dung.bai, h.chan_dung.ngay ? ngayVN(h.chan_dung.ngay) : ""].filter(Boolean).join(" · ")}</Dong>
+              <DiemKyNang cd={h.chan_dung} danhMuc={kd} />
+              <Dong nhan="Mục tiêu">{h.chan_dung.muc_tieu}</Dong>
+              <Dong nhan="Điểm mạnh / hạn chế">{h.chan_dung.minh_chung}</Dong>
+              <Dong nhan="Hỗ trợ">{h.chan_dung.ho_tro}</Dong>
+              <Dong nhan="Người nhập">{`${h.chan_dung.boi_ten} · ${gioVN(h.chan_dung.luc)}`}</Dong>
+            </>
+          ) : <div style={TRONG}>Chưa có chân dung. Hiện nhập tay; sẽ nối với bài kiểm tra đầu vào khi phần học trực tuyến chạy chính thức.</div>}
+          {h.dau_vao.diem != null || h.dau_vao.nhan_xet ? (
+            <div style={{ borderTop: "1px solid #f0e8dc", marginTop: 8, paddingTop: 6 }}>
+              <Dong nhan="Điểm tổng (cũ)">{h.dau_vao.diem == null ? "" : `${Number(h.dau_vao.diem)} / 100`}{h.dau_vao.nhan_xet ? ` · ${h.dau_vao.nhan_xet}` : ""}</Dong>
+            </div>
+          ) : null}
+        </Card>
+
+        <Card title="Phương án lớp & phụ huynh" action={(
+          <div style={{ display: "flex", gap: 6 }}>
+            {h.quyen.phuong_an ? <Button size="sm" onClick={() => moHop("phuong-an", {
+              classroom: h.phuong_an.classroom || "", hinh_thuc: h.phuong_an.hinh_thuc || "", ngay_bat_dau: h.phuong_an.ngay_bat_dau || "",
+              so_buoi: h.phuong_an.so_buoi || "", muc_tieu: h.phuong_an.muc_tieu || h.chan_dung.muc_tieu || "",
+              ho_tro: h.phuong_an.ho_tro || h.chan_dung.ho_tro || "" })}>{h.phuong_an.classroom ? "Sửa phương án" : "Lập phương án"}</Button> : null}
+            {h.quyen.tu_van && h.phuong_an.classroom ? <Button size="sm" onClick={() => moHop("tu-van", {
+              phan_hoi: h.tu_van.phan_hoi || "", ghi_chu: h.tu_van.ghi_chu || "" })}>Ghi phản hồi PH</Button> : null}
+          </div>
+        )}>
+          {h.phuong_an.classroom ? (
+            <>
+              <Dong nhan="Lớp đề xuất">{h.phuong_an.lop_ten}</Dong>
+              <Dong nhan="Hình thức">{(kd.hinh_thuc || []).find((x) => x.ma === h.phuong_an.hinh_thuc)?.ten}</Dong>
+              <Dong nhan="Học đầu dự kiến">{`${ngayVN(h.phuong_an.ngay_bat_dau)} · ${h.phuong_an.so_buoi} buổi`}</Dong>
+              <Dong nhan="Mục tiêu">{h.phuong_an.muc_tieu}</Dong>
+              <Dong nhan="Hỗ trợ">{h.phuong_an.ho_tro}</Dong>
+              <Dong nhan="Phụ huynh">{h.tu_van.phan_hoi ? `${(kd.phan_hoi || []).find((x) => x.ma === h.tu_van.phan_hoi)?.ten}${h.tu_van.ghi_chu ? ` · ${h.tu_van.ghi_chu}` : ""}` : "Chưa ghi phản hồi"}</Dong>
+            </>
+          ) : <div style={TRONG}>Chưa có phương án. Lập sau khi đánh giá demo được duyệt (G3), rồi gửi QLĐT duyệt ở G4.</div>}
+        </Card>
+      </div>
+
       <Card title="Lịch demo" action={suaDuoc && !["da_ghi_danh", "luu_tru"].includes(h.trang_thai) ? (
         <Button size="sm" variant="primary" onClick={() => moHop("dat-demo", { kieu: "rieng" })}>Xếp lịch demo</Button>) : null}>
         {h.lich_demo.length ? (
           <div style={{ overflowX: "auto" }}>
             <table style={{ width: "100%", borderCollapse: "collapse", minWidth: 560 }}>
-              <thead><tr>{["Thời gian", "Hình thức", "Giáo viên", "Kết quả", "Nhận xét", ""].map((t) => <th key={t} style={oDau}>{t}</th>)}</tr></thead>
+              <thead><tr>{["Thời gian", "Hình thức", "Giáo viên", "Kết quả", "Chuẩn bị / nhận xét", ""].map((t) => <th key={t} style={oDau}>{t}</th>)}</tr></thead>
               <tbody>
                 {h.lich_demo.map((d) => (
                   <tr key={d.id}>
@@ -298,8 +415,18 @@ export default function HoSoChiTiet({ id, danhMuc, toiId, onDong, onDoi, khung =
                     <td style={o}>{d.kieu_ten}{d.lop ? ` · ${d.lop}` : ""}</td>
                     <td style={o}>{d.giao_vien_ten}</td>
                     <td style={o}><NhanDemo ma={d.trang_thai} ten={d.trang_thai_ten} /></td>
-                    <td style={o}>{d.danh_gia || d.ghi_chu || "—"}{d.diem != null ? ` (${Number(d.diem)}/10)` : ""}</td>
-                    <td style={{ ...o, textAlign: "right" }}>
+                    <td style={o}>
+                      {d.trang_thai === "da_dat" ? (d.chuan_bi ? `Chuẩn bị: ${d.chuan_bi}` : <span style={{ color: "#B91C1C" }}>Chưa chuẩn bị</span>)
+                        : <>{d.danh_gia || d.ghi_chu || "—"}{d.diem != null ? ` (${Number(d.diem)}/10)` : ""}{d.ket_luan_ten ? ` · ${d.ket_luan_ten}` : ""}</>}
+                    </td>
+                    <td style={{ ...o, textAlign: "right", whiteSpace: "nowrap" }}>
+                      {/* Buổi đã có mặt vẫn bổ sung chuẩn bị / sửa đánh giá tới khi G2 / G3 duyệt (máy chủ kiểm lại). */}
+                      {(d.trang_thai === "da_dat" || (d.trang_thai === "co_mat" && ttCong.G2 !== "da_duyet"))
+                        && (h.quyen.chuan_bi_demo || d.giao_vien === toiId) ? (
+                        <Button size="sm" onClick={() => moHop("chuan-bi", { demo: d.id, chuan_bi: d.chuan_bi || "" })}>Chuẩn bị</Button>) : null}{" "}
+                      {d.trang_thai === "co_mat" && ttCong.G3 !== "da_duyet" && (suaDuoc || d.giao_vien === toiId) ? (
+                        <Button size="sm" onClick={() => moHop("ket-qua-demo", { demo: d.id, ket_qua: "co_mat", danh_gia: d.danh_gia,
+                          diem: d.diem ?? "", ket_luan: d.ket_luan || "" })}>Sửa đánh giá</Button>) : null}{" "}
                       {d.trang_thai === "da_dat" ? <Button size="sm" onClick={() => moHop("ket-qua-demo", { demo: d.id, ket_qua: "co_mat" })}>Ghi kết quả</Button> : null}
                     </td>
                   </tr>
@@ -327,6 +454,8 @@ export default function HoSoChiTiet({ id, danhMuc, toiId, onDong, onDoi, khung =
   );
   const hopCon = (
     <>
+      {cong && h ? <HopCong key={`${cong.cong}-${cong.phien_ban}`} h={h} g={cong} onDong={() => setCong(null)}
+                           onXong={(moi) => { setH(moi); setCong(null); onDoi?.(); }} /> : null}
       {hopViec ? <HopViec kieu={hopViec.kieu} viec={hopViec.viec} nhanSu={nhanSu} onDong={() => setHopViec(null)}
                           onXong={() => { setHopViec(null); tai(); onDoi?.(); }} /> : null}
       {hopDang ? (
@@ -343,6 +472,9 @@ export default function HoSoChiTiet({ id, danhMuc, toiId, onDong, onDoi, khung =
     // Buổi demo đã đặt chưa có kết quả: ai được ghi kết quả thì máy chủ quyết định (GV demo tự ghi buổi của mình).
     const demoCho = h ? h.lich_demo.find((d) => d.trang_thai === "da_dat") : null;
     const viecTiep = h ? h.cong_viec.filter((v) => v.trang_thai === "cho").sort((a, b) => String(a.han).localeCompare(String(b.han)))[0] : null;
+    // Việc kiểm duyệt của chính người đang xem: duyệt trước, rồi gửi duyệt.
+    const congLam = h ? (h.kiem_duyet.find((g) => g.co_the_duyet) || h.kiem_duyet.find((g) => g.co_the_nop)) : null;
+    const g5 = h ? h.kiem_duyet.find((g) => g.cong === "G5") : null;
     return (
       <section className="ts4-khung">
         {!h ? <div className="ts4-trong" style={{ borderTop: 0, color: loi ? "#A6281F" : undefined }}>{loi || "Đang tải…"}</div> : (
@@ -364,7 +496,7 @@ export default function HoSoChiTiet({ id, danhMuc, toiId, onDong, onDoi, khung =
               <div className="ts4-buoc" aria-label="Các bước của hồ sơ">
                 {buocHoSo(h).map((b, i, ds) => (
                   <span key={b.ten} style={{ display: "contents" }}>
-                    <span className={`ts4-buoc__o ts4-buoc__o--${b.tt}`} title={b.tt === "sau" ? "Mở ở đợt sau" : undefined}>
+                    <span className={`ts4-buoc__o ts4-buoc__o--${b.tt}`} title={{ sau: "Mở ở đợt sau", cho: "Đang chờ kiểm duyệt", loi: "Có bước bị trả lại / cần duyệt lại" }[b.tt]}>
                       <span className="ts4-buoc__so">{b.tt === "xong" ? "✓" : i + 1}</span>{b.ten}
                     </span>
                     {i < ds.length - 1 ? <span className="ts4-buoc__noi" /> : null}
@@ -385,16 +517,25 @@ export default function HoSoChiTiet({ id, danhMuc, toiId, onDong, onDoi, khung =
                     </>
                   ) : <b>{h.trang_thai === "da_ghi_danh" ? "Hồ sơ đã ghi danh" : h.trang_thai === "luu_tru" ? "Hồ sơ đã lưu trữ" : "Không có việc đang mở"}</b>}
                 </div>
-                {demoCho || (suaDuoc && h.buoc_tiep.length) ? (
+                {demoCho || congLam || (suaDuoc && h.buoc_tiep.length) ? (
                   <div className="ts4-buoc-nut">
+                    {congLam ? (
+                      <button type="button" className="ts4-btn ts4-btn--nho ts4-btn--chinh" onClick={() => setCong(congLam)}>
+                        {congLam.co_the_duyet ? "Kiểm duyệt" : "Gửi duyệt"} {congLam.cong}</button>
+                    ) : null}
                     {demoCho ? (
                       <button type="button" className="ts4-btn ts4-btn--nho ts4-btn--chinh"
                               onClick={() => moHop("ket-qua-demo", { demo: demoCho.id, ket_qua: "co_mat" })}>Ghi kết quả demo</button>
                     ) : null}
-                    {suaDuoc ? h.buoc_tiep.map((b) => (
-                      <button key={b.ma} type="button" className={`ts4-btn ts4-btn--nho${b.ma === "da_ghi_danh" ? " ts4-btn--chinh" : ""}`}
-                              onClick={() => moHop("trang-thai", { trang_thai: b.ma, ten: b.ten })}>{nutBuoc(b)}</button>
-                    )) : null}
+                    {suaDuoc ? h.buoc_tiep.map((b) => {
+                      const choG5 = b.ma === "da_ghi_danh" && g5?.trang_thai !== "da_duyet";
+                      return (
+                        <button key={b.ma} type="button" title={choG5 ? "Cần duyệt G5 · Điều kiện ghi danh trước" : undefined}
+                                className={`ts4-btn ts4-btn--nho${b.ma === "da_ghi_danh" && !choG5 ? " ts4-btn--chinh" : ""}`}
+                                onClick={() => (choG5 ? setCong(g5) : moHop("trang-thai", { trang_thai: b.ma, ten: b.ten }))}>
+                          {nutBuoc(b)}{choG5 ? " (cần G5)" : ""}</button>
+                      );
+                    }) : null}
                   </div>
                 ) : null}
               </div>

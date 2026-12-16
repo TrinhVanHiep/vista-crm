@@ -183,3 +183,43 @@
   .ts4 .ts4-ns{grid-template-columns:minmax(0,1fr) 80px}
   .ts4 .ts4-ns > :nth-child(2){display:none}
 }
+
+/* ---- Đợt 2: cổng kiểm duyệt G0–G5, chân dung ---- */
+.ts4 .ts4-buoc__o--cho{color:var(--ts-vang)}
+.ts4 .ts4-buoc__o--cho .ts4-buoc__so{background:var(--ts-vang-nen);border-color:#E3B341;color:var(--ts-vang)}
+.ts4 .ts4-buoc__o--loi{color:var(--ts-do)}
+.ts4 .ts4-buoc__o--loi .ts4-buoc__so{background:var(--ts-do-nen);border-color:var(--ts-do);color:var(--ts-do)}
+.ts4 .ts4-cong-ds{display:grid;gap:6px}
+.ts4 .ts4-cong{display:grid;grid-template-columns:38px minmax(0,1fr) auto auto;gap:10px;align-items:center;width:100%;
+  padding:9px 10px;border:1px solid var(--ts-vien);border-radius:10px;background:#fff;text-align:left;cursor:pointer;font:inherit;color:inherit}
+.ts4 .ts4-cong:hover{border-color:var(--ts-cam)}
+.ts4 .ts4-cong--cho_duyet{background:var(--ts-vang-nen)}
+.ts4 .ts4-cong--tra_lai,.ts4 .ts4-cong--can_duyet_lai{background:var(--ts-do-nen)}
+.ts4 .ts4-cong__ma{display:grid;place-items:center;width:34px;height:34px;border-radius:9px;background:var(--ts-kem);
+  font-weight:800;font-size:12.5px;color:var(--ts-cam-dam)}
+.ts4 .ts4-cong--da_duyet .ts4-cong__ma{background:var(--ts-xanh-nen);color:var(--ts-xanh)}
+.ts4 .ts4-cong__ten{min-width:0;display:grid;gap:2px}
+.ts4 .ts4-cong__ten b{font-size:13.5px}
+.ts4 .ts4-cong__ten small{font-size:12px;color:var(--ts-mo);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ts4 .ts4-ky-nang,.ts4-kd .ts4-ky-nang{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:6px 0 8px}
+.ts4-ky-nang > div{border:1px solid #E8DDD2;border-radius:9px;padding:7px 9px;display:grid;gap:3px}
+.ts4-ky-nang span{font-size:12px;color:#6B625C}
+.ts4-ky-nang b{font-size:16px}
+.ts4-ky-nang i{display:block;height:5px;border-radius:5px;background:#F2EAE0;overflow:hidden}
+.ts4-ky-nang em{display:block;height:100%;background:#F58220}
+.ts4-kd{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:16px}
+.ts4-kd .ts4-eyebrow{font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#A94B00;margin-bottom:6px}
+.ts4-kd__mc{border:1px solid #E8DDD2;border-radius:12px;padding:12px 14px;background:#FFFCF8}
+.ts4-kd__tc{border:1px solid #E8DDD2;border-radius:12px;padding:12px 14px}
+.ts4-kd__meta{display:grid;gap:4px;margin-top:10px;padding-top:8px;border-top:1px dashed #E8DDD2;font-size:12.5px;color:#4a4a4a}
+.ts4-kd__trich{margin:8px 0 0;padding:8px 10px;border-left:3px solid #F58220;background:#FFF7EF;font-size:13px;white-space:pre-wrap}
+.ts4-kd__dong{display:flex;gap:10px;align-items:center;justify-content:space-between;padding:7px 0;border-bottom:1px solid #f3ece2;font-size:13.5px}
+.ts4-kd__thieu{margin-top:10px;padding:9px 12px;border-radius:10px;background:#FFF0EE;color:#7a1f18;font-size:13px}
+.ts4-kd__thieu ul{margin:6px 0 0;padding-left:18px}
+.ts4-nho{font-size:12px;color:#6B625C}
+@media (max-width:767px){
+  .ts4-kd{grid-template-columns:1fr}
+  .ts4 .ts4-ky-nang,.ts4-kd .ts4-ky-nang{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .ts4 .ts4-cong{grid-template-columns:34px minmax(0,1fr) auto}
+  .ts4 .ts4-cong > .ts4-btn{display:none}
+}

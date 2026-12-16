@@ -4,8 +4,8 @@ import { Ico, NhanDemoTS, NhanTT, NhanViecTS, gioVN, phanTram } from "./dung-chu
 
 /**
  * Bàn làm việc theo vai (giao diện V4.4 chủ TT gửi 15/12/2026): QLCS · QLĐT · GV.
- * Đợt 1 chỉ dùng số liệu ĐÃ CÓ (hồ sơ, sale chính, demo, đầu vào, công việc); chiến dịch / học phí / chăm sóc / 10 bước
- * duyệt làm ở đợt sau nên không hiện ở đây — không bày số giả.
+ * Đợt 1 dùng số liệu ĐÃ CÓ (hồ sơ, sale chính, demo, đầu vào, công việc); đợt 2 thêm cổng kiểm duyệt G0–G5.
+ * Chiến dịch / học phí / chăm sóc làm ở đợt sau nên không hiện ở đây — không bày số giả.
  */
 
 const Kpi = ({ nhan, so, phu, ico, noi, onBam }) => {
@@ -129,6 +129,24 @@ function KhungPheu({ tq, tieuDe, mota, chiGom, onLoc }) {
 
 const so = (tq, ma) => tq.pheu.find((p) => p.ma === ma)?.so || 0;
 
+/** Cổng đang chờ chính người xem kiểm duyệt (máy chủ đã lọc đúng người duyệt, không tự duyệt). */
+function KhungDuyet({ kd, onMoHoSo, luonHien }) {
+  const tc = Object.entries(kd.theo_cong || {}).map(([k, n]) => `${k}: ${n}`).join(" · ");
+  if (!luonHien && !kd.so_cho_toi) return null;
+  return (
+    <Khung tieuDe="Chờ tôi kiểm duyệt" mota={`${kd.so_cho_toi} bước chờ bạn duyệt${tc ? ` · toàn bộ đang chờ — ${tc}` : ""}`}>
+      {kd.cho_toi.length ? kd.cho_toi.slice(0, 8).map((x) => (
+        <div key={`${x.ho_so}-${x.cong}`} className="ts4-viec">
+          <div><div className="ts4-viec__ten">{x.cong} · {x.ten}</div><div className="ts4-viec__phu">{x.ho_ten} · {x.ma}</div></div>
+          <div className="ts4-viec__ai"><div>{x.nguoi_nop || "—"} gửi</div><div className="ts4-viec__phu">{gioVN(x.nop_luc)}</div></div>
+          <div><span className="ts4-nhan ts4-nhan--vang">Chờ kiểm duyệt</span></div>
+          <button type="button" className="ts4-btn ts4-btn--chinh ts4-btn--nho" onClick={() => onMoHoSo(x.ho_so)}>Kiểm duyệt</button>
+        </div>
+      )) : <div className="ts4-trong">Không có bước nào chờ bạn kiểm duyệt.</div>}
+    </Khung>
+  );
+}
+
 export default function BanLamViec({ vai, lan, onMoHoSo, onTab, onLoc }) {
   const [tq, setTq] = useState(null);
   const [loi, setLoi] = useState("");
@@ -145,16 +163,18 @@ export default function BanLamViec({ vai, lan, onMoHoSo, onTab, onLoc }) {
     return (
       <>
         <div className="ts4-kpis">
-          <Kpi nhan="Chờ đánh giá đầu vào" so={tq.so_chua_dau_vao} phu="Hồ sơ đang mở chưa có kết quả đầu vào" ico="bang" noi />
-          <Kpi nhan="Demo chờ ghi kết quả" so={tq.demo_cho_ket_qua.length} phu="Buổi demo đã qua giờ" ico="dau" onBam={() => onTab("lich-demo")} />
-          <Kpi nhan="Chờ tư vấn" so={so(tq, "da_demo")} phu="Đã demo, chờ tư vấn xếp lớp" ico="cot" onBam={() => onLoc("da_demo")} />
+          <Kpi nhan="Chờ tôi kiểm duyệt" so={tq.kiem_duyet.so_cho_toi} phu="Chân dung · đánh giá demo · xếp lớp" ico="dau" noi
+               onBam={() => onTab("cong-viec", { nhom: "kiem_duyet" })} />
+          <Kpi nhan="Chờ đánh giá đầu vào" so={tq.so_chua_dau_vao} phu="Hồ sơ đang mở chưa có chân dung" ico="bang" />
+          <Kpi nhan="Demo chờ ghi kết quả" so={tq.demo_cho_ket_qua.length} phu="Buổi demo đã qua giờ" ico="lich" onBam={() => onTab("lich-demo")} />
           <Kpi nhan="Việc cần xử lý" so={toi.viec_mo} phu={`${toi.viec_qua_han} quá hạn`} ico="chuong" onBam={tatCaViec} />
         </div>
         <div className="ts4-luoi">
           <div className="ts4-cot">
+            <KhungDuyet kd={tq.kiem_duyet} onMoHoSo={onMoHoSo} luonHien />
             <KhungViec tieuDe="Việc của tôi" nhomDs={[["cua_toi", "Của tôi"], ["qua_han", "Quá hạn"], ["doi", "Tất cả"]]} onMoHoSo={onMoHoSo} onTatCa={tatCaViec} />
-            <Khung tieuDe="Hồ sơ chờ đánh giá đầu vào" mota={`${tq.so_chua_dau_vao} hồ sơ · nhập điểm và nhận xét trong từng hồ sơ`}>
-              <DsHoSo ds={tq.chua_dau_vao} trong="Mọi hồ sơ đang mở đều đã có kết quả đầu vào." onMoHoSo={onMoHoSo} nut="Nhập kết quả" />
+            <Khung tieuDe="Hồ sơ chờ đánh giá đầu vào" mota={`${tq.so_chua_dau_vao} hồ sơ · nhập chân dung (4 kỹ năng, mục tiêu, hỗ trợ) trong từng hồ sơ`}>
+              <DsHoSo ds={tq.chua_dau_vao} trong="Mọi hồ sơ đang mở đều đã có chân dung đầu vào." onMoHoSo={onMoHoSo} nut="Nhập chân dung" />
             </Khung>
           </div>
           <div className="ts4-cot ts4-cot--phai">
@@ -180,10 +200,11 @@ export default function BanLamViec({ vai, lan, onMoHoSo, onTab, onLoc }) {
                onBam={() => onLoc("", "toi")} />
           <Kpi nhan="Đã ghi danh" so={toi.ghi_danh} phu="Hồ sơ tôi là sale chính" ico="dau" />
           <Kpi nhan="Tỷ lệ chuyển đổi" so={`${phanTram(toi.ghi_danh, toi.tong)}%`} phu={`${toi.ghi_danh}/${toi.tong} hồ sơ đã ghi danh`} ico="cot" />
-          <Kpi nhan="Việc của tôi" so={toi.viec_mo} phu={`${toi.viec_qua_han} quá hạn`} ico="chuong" onBam={tatCaViec} />
+          <Kpi nhan="Việc của tôi" so={toi.viec_mo} phu={`${toi.viec_qua_han} quá hạn · ${tq.kiem_duyet.can_khac_phuc_cua_toi} bước cần khắc phục`} ico="chuong" onBam={tatCaViec} />
         </div>
         <div className="ts4-luoi">
           <div className="ts4-cot">
+            <KhungDuyet kd={tq.kiem_duyet} onMoHoSo={onMoHoSo} />
             <KhungViec tieuDe="Việc của tôi" nhomDs={[["cua_toi", "Cần xử lý"], ["qua_han", "Quá hạn"], ["doi", "Tất cả"]]} onMoHoSo={onMoHoSo} onTatCa={tatCaViec} />
             <Khung tieuDe="Buổi demo tôi dạy" mota="Ghi kết quả ngay sau buổi học thử">
               <DsDemo ds={toi.demo_cho_ket_qua} trong="Không có buổi demo nào chờ tôi ghi kết quả." onMoHoSo={onMoHoSo} nutGhi />
@@ -214,11 +235,12 @@ export default function BanLamViec({ vai, lan, onMoHoSo, onTab, onLoc }) {
         <Kpi nhan="Hồ sơ đang tuyển" so={tq.dang_mo} phu={`${tq.moi_trong_thang} hồ sơ mới trong tháng`} ico="nguoi" noi onBam={() => onLoc("")} />
         <Kpi nhan="Đã ghi danh" so={gd} phu={`${tq.ghi_danh_trong_thang} ghi danh trong tháng`} ico="dau" onBam={() => onLoc("da_ghi_danh")} />
         <Kpi nhan="Tỷ lệ chuyển đổi" so={`${phanTram(gd, tq.tong)}%`} phu={`${gd}/${tq.tong} hồ sơ đã ghi danh`} ico="cot" />
-        <Kpi nhan="Cần chú ý" so={canChu} phu={`${tq.chua_phu_trach.length} chưa có sale chính · ${tq.viec_qua_han} việc quá hạn`} ico="canh_bao"
+        <Kpi nhan="Cần chú ý" so={canChu} phu={`${tq.chua_phu_trach.length} chưa có sale chính · ${tq.viec_qua_han} việc quá hạn · ${tq.kiem_duyet.so_cho_toi} chờ tôi duyệt`} ico="canh_bao"
              onBam={tatCaViec} />
       </div>
       <div className="ts4-luoi">
         <div className="ts4-cot">
+          <KhungDuyet kd={tq.kiem_duyet} onMoHoSo={onMoHoSo} luonHien />
           <KhungViec tieuDe="Công việc điều hành" nhomDs={[["doi", "Đang mở"], ["qua_han", "Quá hạn"], ["cho_phan_cong", "Chưa có người làm"], ["cua_toi", "Của tôi"]]}
                      onMoHoSo={onMoHoSo} onTatCa={tatCaViec} />
           <Khung tieuDe="Hiệu suất nhân sự" mota="Theo người sale chính của từng hồ sơ; mỗi hồ sơ chỉ tính cho một người"
