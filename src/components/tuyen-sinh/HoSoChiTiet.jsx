@@ -299,6 +299,13 @@ const TRONG = { fontSize: 13, color: "#5B616B" };export default function HoSoChi
             </Field>
           </div>
           {oChu("ghi_chu", "Ghi chú", { nhieuDong: true })}
+          {h?.trang_thai !== "da_ghi_danh" ? (
+            <Field label="Loại học sinh" hint="Chỉ học sinh mới tính chỉ tiêu chiến dịch">
+              <select style={oNhap} value={f.loai_hoc_sinh || "moi"} onChange={(e) => setF({ ...f, loai_hoc_sinh: e.target.value })}>
+                {(danhMuc?.loai_hoc_sinh || []).map((n) => <option key={n.ma} value={n.ma}>{n.ten}</option>)}
+              </select>
+            </Field>
+          ) : null}
           <label style={{ display: "flex", gap: 8, alignItems: "center", fontSize: 13.5 }}>
             <input type="checkbox" checked={!!f.ph_dong_y} onChange={(e) => setF({ ...f, ph_dong_y: e.target.checked })} />
             Phụ huynh đồng ý cung cấp thông tin cho trung tâm
@@ -306,6 +313,20 @@ const TRONG = { fontSize: 13, color: "#5B616B" };export default function HoSoChi
         </>
       ),
       luu: () => gui(() => suaHoSoTuyenSinh(id, f)),
+    },
+    "chien-dich": {
+      tieuDe: "Chiến dịch của hồ sơ",
+      than: (
+        <>
+          <Field label="Chiến dịch" hint="Chỉ chọn được chiến dịch đang thực hiện; đổi được tới khi ghi danh.">
+            <select style={oNhap} value={f.chien_dich || ""} onChange={(e) => setF({ ...f, chien_dich: e.target.value })}>
+              <option value="">— Không gắn chiến dịch —</option>
+              {(danhMuc?.chien_dich_dang_chay || []).map((c) => <option key={c.id} value={c.id}>{c.ten} ({ngayVN(c.bat_dau)} – {ngayVN(c.ket_thuc)})</option>)}
+            </select>
+          </Field>
+        </>
+      ),
+      luu: () => gui(() => hanhDongHoSo(id, "chien-dich", { chien_dich: f.chien_dich || null })),
     },
   };
   const hopDang = hop ? HOP[hop.kieu] : null;
@@ -315,7 +336,7 @@ const TRONG = { fontSize: 13, color: "#5B616B" };export default function HoSoChi
     <>
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(300px, 1fr))", gap: 14 }}>
         <Card title="Thông tin" action={suaDuoc ? <Button size="sm" onClick={() => moHop("sua", Object.fromEntries(
-          [...TRUONG.map(([k]) => k), "ngay_sinh", "nguon", "ghi_chu", "ph_dong_y"].map((k) => [k, h[k] ?? ""])))}>Sửa</Button> : null}>
+          [...TRUONG.map(([k]) => k), "ngay_sinh", "nguon", "ghi_chu", "ph_dong_y", "loai_hoc_sinh"].map((k) => [k, h[k] ?? ""])))}>Sửa</Button> : null}>
           <Dong nhan="Phụ huynh">{h.phu_huynh}</Dong>
           <Dong nhan="Số điện thoại">{h.sdt}</Dong>
           <Dong nhan="Email">{h.email}</Dong>
@@ -324,6 +345,18 @@ const TRONG = { fontSize: 13, color: "#5B616B" };export default function HoSoChi
           <Dong nhan="Người giới thiệu">{h.nguoi_gioi_thieu}</Dong>
           <Dong nhan="Ghi chú">{h.ghi_chu}</Dong>
           <Dong nhan="PH đồng ý cung cấp TT">{h.ph_dong_y ? "Đã đồng ý" : <span style={{ color: "#B91C1C" }}>Chưa xác nhận</span>}</Dong>
+          <Dong nhan="Loại học sinh">{h.loai_hoc_sinh_ten}</Dong>
+          <Dong nhan="Chiến dịch">
+            {h.chien_dich_ten || "Không gắn"}
+            {h.quyen?.chien_dich ? <>{" "}<Button size="sm" onClick={() => moHop("chien-dich", { chien_dich: h.chien_dich || "" })}>Đổi</Button></> : null}
+          </Dong>
+          {h.ghi_danh_luc ? <Dong nhan="Ghi danh">{`${gioVN(h.ghi_danh_luc)} · sale: ${h.ghi_danh_sale_ten || "—"}`}</Dong> : null}
+          {h.trung_hoc_sinh?.length ? (
+            <div style={{ marginTop: 8, padding: "8px 10px", borderRadius: 8, background: "#FFF4E5", color: "#8A4B00", fontSize: 13 }}>
+              Trùng tên + SĐT với học sinh đang học: {h.trung_hoc_sinh.map((x) => [x.ten, x.ma, x.lop].filter(Boolean).join(" · ")).join("; ")}.
+              {" "}Nếu đúng là em này (chuyển chương trình / học thêm), đổi “Loại học sinh” sang “Đang học” — hồ sơ khi đó không tính chỉ tiêu.
+            </div>
+          ) : null}
         </Card>
       
         <Card title="Đội ngũ phụ trách" action={suaDuoc && h.trang_thai !== "da_ghi_danh" ? (

@@ -20,6 +20,14 @@ export const layLichDemo = (params) => apiClient.get("/tuyen-sinh/lich-demo/", {
 export const layCongViecTuyenSinh = (params) => apiClient.get("/tuyen-sinh/cong-viec/", { params }).then(lay);
 export const hanhDongViec = (id, hanhDong, d) => apiClient.post(`/tuyen-sinh/cong-viec/${id}/${hanhDong}/`, d).then(lay);
 
+/** V4.4 đợt 3 — chiến dịch. GET {id?} -> {ds, chi_tiet, quyen, nhan_su, cho_toi_duyet};
+ *  hanhDong: gui | duyet {ket_luan, nhan_xet} | sua | phan-cong {nguoi, vai_tro, chi_tieu, ly_do} | go-thanh-vien | giao-viec | chot
+ *  việc: nop {minh_chung} | duyet {ket_luan: dat|bo_sung, nhan_xet} | huy {ly_do}. Hồ sơ: hanhDongHoSo(id, "chien-dich", {chien_dich}) */
+export const layChienDich = (params) => apiClient.get("/tuyen-sinh/chien-dich/", { params }).then(lay);
+export const taoChienDich = (d) => apiClient.post("/tuyen-sinh/chien-dich/", d).then(lay);
+export const hanhDongChienDich = (id, hanhDong, d) => apiClient.post(`/tuyen-sinh/chien-dich/${id}/${hanhDong}/`, d).then(lay);
+export const hanhDongViecCD = (id, hanhDong, d) => apiClient.post(`/tuyen-sinh/viec-chien-dich/${id}/${hanhDong}/`, d).then(lay);
+
 export const loiTuyenSinh = (e, macDinh) => {
   const d = e?.response?.data;
   if (d && typeof d === "object") {

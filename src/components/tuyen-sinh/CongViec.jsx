@@ -3,13 +3,14 @@ import { useSearchParams } from "react-router-dom";
 import { Badge, Button, Card, EmptyState, Field, Modal } from "../../ui";
 import { hanhDongViec, layCongViecTuyenSinh, loiTuyenSinh } from "../../services/tuyenSinhService";
 import { gioVN, o, oDau, oNhap } from "./dung-chung";
+import { DsViecCD, HopViecCD } from "./ChienDich";
 
 /**
  * Công việc tuyển sinh (giai đoạn 2, 14/12/2026). Chủ TT chốt: danh sách riêng, quá hạn chỉ nhắc — không tính lỗi nhiệm
  * vụ, không trừ thi đua. Việc do hệ thống sinh tự đóng khi hồ sơ sang bước (không có nút “Xong”); việc giao tay báo
  * xong phải ghi kết quả. Luật ở tuyen_sinh/cong_viec.py.
  */
-const NHOM = [["cua_toi", "Việc của tôi"], ["doi", "Cả đội"], ["qua_han", "Quá hạn"], ["cho_phan_cong", "Chờ phân công"], ["kiem_duyet", "Kiểm duyệt"], ["da_dong", "Đã đóng (30 ngày)"]];
+const NHOM = [["cua_toi", "Việc của tôi"], ["doi", "Cả đội"], ["qua_han", "Quá hạn"], ["cho_phan_cong", "Chờ phân công"], ["kiem_duyet", "Kiểm duyệt"], ["chien_dich", "Chiến dịch"], ["da_dong", "Đã đóng (30 ngày)"]];
 
 const NhanViec = ({ v }) => (v.trang_thai === "xong" ? <Badge tone="green">Đã xong</Badge>
   : v.trang_thai === "huy" ? <Badge tone="gray">Đã huỷ</Badge>
@@ -147,6 +148,7 @@ export default function TabCongViec({ danhMuc, toiId, onMo, lan }) {
         <div className="ts4-khung__than">
         {loi ? <div style={{ color: "#B91C1C", marginBottom: 10 }}>{loi}</div> : null}
         {!dl ? <div style={{ color: "#5B616B" }}>Đang tải…</div>
+          : nhom === "chien_dich" ? <DsViecCD ds={dl.viec_cd || []} hienCD onMo={(v) => setHop({ kieu: "cd", viec: v })} />
           : dl.ds.length ? <BangViec ds={dl.ds} onMo={onMo} onLam={(kieu, viec) => setHop({ kieu, viec })} duocSua={duocSua} toiId={toiId} />
           : <EmptyState icon="✅" title="Không có việc nào ở nhóm này" hint="Việc tự sinh xuất hiện theo từng bước của hồ sơ; việc giao tay tạo trong từng hồ sơ (nút “Giao việc”)." />}
         <p style={{ fontSize: 12.5, color: "#5B616B", marginBottom: 0 }}>
@@ -177,7 +179,8 @@ export default function TabCongViec({ danhMuc, toiId, onMo, lan }) {
           ) : <div style={{ fontSize: 13.5, color: "#5B616B" }}>Chưa ai được phân công hồ sơ hoặc việc tuyển sinh.</div>}
         </Card>
       ) : null}
-      {hop ? <HopViec kieu={hop.kieu} viec={hop.viec} nhanSu={danhMuc?.nhan_su} onDong={() => setHop(null)}
+      {hop?.kieu === "cd" ? <HopViecCD v={hop.viec} onDong={() => setHop(null)} onXong={() => { setHop(null); setLanRieng((x) => x + 1); }} /> : null}
+      {hop && hop.kieu !== "cd" ? <HopViec kieu={hop.kieu} viec={hop.viec} nhanSu={danhMuc?.nhan_su} onDong={() => setHop(null)}
                       onXong={() => { setHop(null); setLanRieng((x) => x + 1); }} /> : null}
     </div>
   );

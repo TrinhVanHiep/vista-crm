@@ -4,6 +4,7 @@ import { Button, Field, Modal, Page } from "../ui";
 import BanLamViec from "../components/tuyen-sinh/BanLamViec";
 import HoSoChiTiet from "../components/tuyen-sinh/HoSoChiTiet";
 import TabCongViec from "../components/tuyen-sinh/CongViec";
+import TabChienDich from "../components/tuyen-sinh/ChienDich";
 import { useAuth } from "../auth/AuthProvider";
 import { Ico, NhanDemoTS, NhanTT, gioVN, kyHieu, ngayVN, oNhap } from "../components/tuyen-sinh/dung-chung";
 import { layDanhMucTuyenSinh, layHoSoTuyenSinh, layLichDemo, loiTuyenSinh, taoHoSoTuyenSinh } from "../services/tuyenSinhService";
@@ -16,7 +17,7 @@ import "../styles/tuyenSinh.css";
  */
 const TAB = [
   ["tong-quan", "Bàn làm việc", "nha"],
-  ["muc-tieu", "Chiến dịch & KPI", "cot", 3],
+  ["muc-tieu", "Chiến dịch & KPI", "cot"],
   ["ho-so", "Hồ sơ", "nguoi"],
   ["cong-viec", "Công việc", "bang"],
   ["lich-demo", "Lịch demo", "lich"],
@@ -26,8 +27,6 @@ const TAB = [
   ["luu-tru", "Lưu trữ", "dong_ho"],
 ];
 const CHUA_MO = {
-  "muc-tieu": ["Chiến dịch tuyển sinh & KPI", "Kế hoạch theo thời gian, chỉ tiêu tuyển mới, người chịu trách nhiệm và kết quả theo từng nhân sự.",
-    ["Tạo chiến dịch (thời gian, chương trình, chỉ tiêu)", "Phân bổ chỉ tiêu cho QLCS / giáo viên", "Theo dõi thực tế so với chỉ tiêu, KPI tháng / cá nhân"]],
   "ghi-danh": ["Ghi danh & học phí", "Ghi danh ngay từ hồ sơ, lập khoản học phí và theo dõi mốc thực thu.",
     ["Danh sách chờ xác nhận ghi danh", "Học phí phải thu, đã thu, còn lại, hẹn đóng", "Điều chuyển học viên hiện hữu (không tính KPI tuyển mới)"]],
   "cham-soc": ["Chăm sóc học sinh mới", "Lịch nhiệm vụ D0, D+7, D+30 theo ngày học đầu thực tế, báo cáo phụ huynh và can thiệp.",
@@ -44,7 +43,7 @@ const vaiCua = (role) => (role === "training_manager" ? "qldt"
   : ["superadmin", "admin", "center_manager", "staff", "accountant"].includes(role) ? "qlcs" : "gv");
 
 function ThemHoSo({ danhMuc, onDong, onXong }) {
-  const [f, setF] = useState({ nguon: "website" });
+  const [f, setF] = useState({ nguon: "website", loai_hoc_sinh: "moi" });
   const [loi, setLoi] = useState("");
   const [dang, setDang] = useState(false);
   const oChu = (k, nhan, batBuoc) => (
@@ -79,7 +78,12 @@ function ThemHoSo({ danhMuc, onDong, onXong }) {
             </select>
           </Field>
         </div>
-        <div style={{ gridColumn: "1 / -1" }}>{oChu("ghi_chu", "Ghi chú")}</div>
+        <Field label="Loại học sinh" hint="Chỉ học sinh mới tính chỉ tiêu chiến dịch">
+          <select style={oNhap} value={f.loai_hoc_sinh} onChange={(e) => setF({ ...f, loai_hoc_sinh: e.target.value })}>
+            {(danhMuc?.loai_hoc_sinh || []).map((n) => <option key={n.ma} value={n.ma}>{n.ten}</option>)}
+          </select>
+        </Field>
+        <div>{oChu("ghi_chu", "Ghi chú")}</div>
         <label style={{ gridColumn: "1 / -1", display: "flex", gap: 8, alignItems: "center", fontSize: 13.5 }}>
           <input type="checkbox" checked={!!f.ph_dong_y} onChange={(e) => setF({ ...f, ph_dong_y: e.target.checked })} />
           Phụ huynh đồng ý cung cấp thông tin cho trung tâm
@@ -87,6 +91,7 @@ function ThemHoSo({ danhMuc, onDong, onXong }) {
       </div>
       <p style={{ fontSize: 12.5, color: "#5B616B", marginBottom: 0 }}>
         Cần ít nhất tên phụ huynh hoặc số điện thoại để liên hệ. Bước G0 · Tiếp nhận tự đạt khi đủ thông tin, có người sale chính và phụ huynh đã đồng ý.
+        {danhMuc?.chien_dich_dang_chay?.length === 1 ? ` Hồ sơ tự gắn chiến dịch “${danhMuc.chien_dich_dang_chay[0].ten}”.` : ""}
       </p>
     </Modal>
   );
@@ -225,7 +230,7 @@ export default function TuyenSinh() {
             <div>
               <p className="ts4-eyebrow">Phạm vi báo cáo</p>
               <h2>{vai === "gv" ? "Hồ sơ tôi tham gia" : vai === "qldt" ? "Phạm vi học thuật" : "Toàn trung tâm"}</h2>
-              <div className="ts4-nho">Số liệu thật trên các hồ sơ bạn được xem · chiến dịch tuyển sinh mở ở đợt 3</div>
+              <div className="ts4-nho">Số liệu thật trên các hồ sơ bạn được xem</div>
             </div>
           </div>
           <BanLamViec vai={vai} lan={lan} onMoHoSo={moHoSo} onTab={datTab} onLoc={locHoSo} />
@@ -236,6 +241,8 @@ export default function TuyenSinh() {
         <TabHoSo danhMuc={danhMuc} vai={vai} toiId={user?.id} chon={chon} lan={lan} loc={loc} setLoc={setLoc}
                  onChon={(id) => datTab("ho-so", id ? { hs: String(id) } : {})} onDoi={() => setLan((v) => v + 1)} />
       ) : null}
+
+      {tab === "muc-tieu" ? <TabChienDich lan={lan} onMoHoSo={moHoSo} /> : null}
 
       {tab === "cong-viec" ? <TabCongViec danhMuc={danhMuc} toiId={user?.id} onMo={moHoSo} lan={lan} /> : null}
 

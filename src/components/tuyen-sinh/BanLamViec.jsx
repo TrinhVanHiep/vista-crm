@@ -5,7 +5,7 @@ import { Ico, NhanDemoTS, NhanTT, NhanViecTS, gioVN, phanTram } from "./dung-chu
 /**
  * Bàn làm việc theo vai (giao diện V4.4 chủ TT gửi 15/12/2026): QLCS · QLĐT · GV.
  * Đợt 1 dùng số liệu ĐÃ CÓ (hồ sơ, sale chính, demo, đầu vào, công việc); đợt 2 thêm cổng kiểm duyệt G0–G5.
- * Chiến dịch / học phí / chăm sóc làm ở đợt sau nên không hiện ở đây — không bày số giả.
+ * Đợt 3 thêm khung chiến dịch. Học phí / chăm sóc làm ở đợt sau nên không hiện ở đây — không bày số giả.
  */
 
 const Kpi = ({ nhan, so, phu, ico, noi, onBam }) => {
@@ -147,6 +147,30 @@ function KhungDuyet({ kd, onMoHoSo, luonHien }) {
   );
 }
 
+/** Chiến dịch đang chạy (đợt 3): tiến độ chỉ tiêu chung + phần của tôi, nhiệm vụ chiến dịch, chiến dịch chờ tôi duyệt. */
+function KhungChienDich({ cd, onTab }) {
+  if (!cd || (!cd.dang_chay.length && !cd.viec_cua_toi && !cd.cho_toi_duyet)) return null;
+  return (
+    <Khung tieuDe="Chiến dịch tuyển sinh" mota="Chỉ tiêu học sinh mới đã ghi danh trong kỳ"
+           nut={<button type="button" className="ts4-btn ts4-btn--nho" onClick={() => onTab("muc-tieu")}>Xem chiến dịch</button>}>
+      <div style={{ paddingTop: 2 }}>
+        {cd.dang_chay.map((c) => (
+          <Thanh key={c.id} nhan={`${c.ten}${c.cua_toi ? ` · của tôi ${c.cua_toi.dat}/${c.cua_toi.chi_tieu}` : ""}`} so={c.dat} mau={c.muc_tieu} xanh
+                 onBam={() => onTab("muc-tieu", { cd: String(c.id) })} />
+        ))}
+      </div>
+      {cd.viec_cua_toi ? (
+        <button type="button" className="ts4-chot ts4-bam" style={{ width: "100%", border: 0, font: "inherit" }} onClick={() => onTab("cong-viec", { nhom: "chien_dich" })}>
+          <span>Nhiệm vụ chiến dịch chờ tôi</span><b>{cd.viec_cua_toi}</b>
+        </button>) : null}
+      {cd.cho_toi_duyet ? (
+        <button type="button" className="ts4-chot ts4-bam" style={{ width: "100%", border: 0, font: "inherit" }} onClick={() => onTab("muc-tieu")}>
+          <span>Chiến dịch chờ tôi phê duyệt</span><b>{cd.cho_toi_duyet}</b>
+        </button>) : null}
+    </Khung>
+  );
+}
+
 export default function BanLamViec({ vai, lan, onMoHoSo, onTab, onLoc }) {
   const [tq, setTq] = useState(null);
   const [loi, setLoi] = useState("");
@@ -178,6 +202,7 @@ export default function BanLamViec({ vai, lan, onMoHoSo, onTab, onLoc }) {
             </Khung>
           </div>
           <div className="ts4-cot ts4-cot--phai">
+            <KhungChienDich cd={tq.chien_dich} onTab={onTab} />
             <KhungPheu tq={tq} tieuDe="Tiến độ học thuật" mota="Số hồ sơ theo bước, trên toàn bộ hồ sơ được xem"
                        chiGom={["cho_demo", "da_demo", "dang_tu_van", "da_ghi_danh"]} onLoc={onLoc} />
             <Khung tieuDe="Demo chờ ghi kết quả" mota="Giáo viên demo ghi nhận xét sau buổi">
@@ -212,6 +237,7 @@ export default function BanLamViec({ vai, lan, onMoHoSo, onTab, onLoc }) {
             </Khung>
           </div>
           <div className="ts4-cot ts4-cot--phai">
+            <KhungChienDich cd={tq.chien_dich} onTab={onTab} />
             <KhungPheu tq={tq} tieuDe="Hồ sơ liên quan theo bước" mota="Hồ sơ tôi là sale chính, dạy demo hoặc phối hợp" onLoc={onLoc} />
             <Khung tieuDe="Kết quả của tôi" mota="Hồ sơ tôi là sale chính">
               <div className="ts4-ds-so">
@@ -263,6 +289,7 @@ export default function BanLamViec({ vai, lan, onMoHoSo, onTab, onLoc }) {
           ) : null}
         </div>
         <div className="ts4-cot ts4-cot--phai">
+            <KhungChienDich cd={tq.chien_dich} onTab={onTab} />
           <KhungPheu tq={tq} tieuDe="Hiệu quả chuyển đổi" mota="Số hồ sơ theo bước, bấm để xem danh sách" onLoc={onLoc} />
           <Khung tieuDe="Lịch demo" mota={`${tq.demo_sap_toi.length} sắp tới · ${tq.demo_cho_ket_qua.length} chờ ghi kết quả`}
                  nut={<button type="button" className="ts4-btn ts4-btn--nho" onClick={() => onTab("lich-demo")}>Xem lịch</button>}>
