@@ -151,7 +151,7 @@ function KhungDuyet({ kd, onMoHoSo, luonHien }) {
 function KhungChienDich({ cd, onTab }) {
   if (!cd || (!cd.dang_chay.length && !cd.viec_cua_toi && !cd.cho_toi_duyet)) return null;
   return (
-    <Khung tieuDe="Chiến dịch tuyển sinh" mota="Chỉ tiêu học sinh mới đã ghi danh trong kỳ"
+    <Khung tieuDe="Chiến dịch tuyển sinh" mota="Chỉ tiêu học sinh mới đạt thực thu ≥ 50% trong kỳ"
            nut={<button type="button" className="ts4-btn ts4-btn--nho" onClick={() => onTab("muc-tieu")}>Xem chiến dịch</button>}>
       <div style={{ paddingTop: 2 }}>
         {cd.dang_chay.map((c) => (

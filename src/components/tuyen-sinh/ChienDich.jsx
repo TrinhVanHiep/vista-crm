@@ -6,22 +6,22 @@ import { Ico, Nhan, gioVN, ngayVN, oNhap, phanTram } from "./dung-chung";
 
 /**
  * Chiến dịch & KPI (giao diện V4.4, đợt 3 — chủ TT chốt 16/12/2026). Ai lập / duyệt / sửa / chốt và số đạt đều do máy
- * chủ tính (tuyen_sinh/chien_dich.py); màn này chỉ hiện và gửi. Chỉ tiêu đợt 3 = học sinh MỚI đã ghi danh trong kỳ.
+ * chủ tính (tuyen_sinh/chien_dich.py); màn này chỉ hiện và gửi. Chỉ tiêu (đợt 4) = học sinh MỚI đã ghi danh đạt thực thu ≥ 50% trong kỳ.
  */
 
 const TONE_CD = { nhap: "", cho_duyet: "vang", dang_chay: "xanh", da_chot: "lam" };
 const TONE_VIEC = { cho: "vang", cho_duyet: "cam", xong: "xanh", huy: "" };
 export const NhanViecCD = ({ v }) => (v.qua_han ? <Nhan tone="do">Quá hạn</Nhan> : <Nhan tone={TONE_VIEC[v.trang_thai]}>{v.trang_thai_ten}</Nhan>);
 
-const homNay = () => new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Ho_Chi_Minh" });
-const Loi = ({ loi }) => (loi ? <div style={{ color: "#B91C1C", marginBottom: 10, fontSize: 13.5 }}>{loi}</div> : null);
-const Hop = ({ tieuDe, dang, onDong, onLuu, nutLuu = "Lưu", children, size = "md" }) => (
+export const homNay = () => new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Ho_Chi_Minh" });
+export const Loi = ({ loi }) => (loi ? <div style={{ color: "#B91C1C", marginBottom: 10, fontSize: 13.5 }}>{loi}</div> : null);
+export const Hop = ({ tieuDe, dang, onDong, onLuu, nutLuu = "Lưu", children, size = "md" }) => (
   <Modal open onClose={onDong} size={size} title={tieuDe}
          footer={<><Button onClick={onDong} disabled={dang}>Đóng</Button>{onLuu ? <Button variant="primary" loading={dang} onClick={onLuu}>{nutLuu}</Button> : null}</>}>
     {children}
   </Modal>
 );
-const chu = (f, setF, k, nhan, them = {}) => (
+export const chu = (f, setF, k, nhan, them = {}) => (
   <Field label={nhan} required={them.required} hint={them.hint}>
     {them.dai ? <textarea style={{ ...oNhap, minHeight: 80 }} value={f[k] ?? ""} onChange={(e) => setF({ ...f, [k]: e.target.value })} />
       : <input style={oNhap} type={them.type || "text"} min={them.min} value={f[k] ?? ""} onChange={(e) => setF({ ...f, [k]: e.target.value })} />}
@@ -29,7 +29,7 @@ const chu = (f, setF, k, nhan, them = {}) => (
 );
 
 /** Dùng chung: gửi một thao tác, báo lỗi tại chỗ. */
-function useGui(onXong) {
+export function useGui(onXong) {
   const [dang, setDang] = useState(false);
   const [loi, setLoi] = useState("");
   const gui = async (ham) => {
@@ -55,7 +55,7 @@ function FormChienDich({ ct, nhanSu, giamDoc, onDong, onXong }) {
         {chu(f, setF, "ket_thuc", "Ngày kết thúc (tính cả ngày này)", { type: "date", required: true })}
         {chu(f, setF, "chuong_trinh", "Chương trình", { hint: "Để trống = tất cả chương trình" })}
         {chu(f, setF, "muc_tieu", "Chỉ tiêu học sinh mới", { type: "number", min: 1, required: true,
-          hint: ct ? `Không thấp hơn đã phân bổ (${ct.da_phan_bo})` : "Học sinh mới đã ghi danh trong kỳ" })}
+          hint: ct ? `Không thấp hơn đã phân bổ (${ct.da_phan_bo})` : "Học sinh mới đạt thực thu ≥ 50% trong kỳ" })}
         {chonPT ? (
           <div style={{ gridColumn: "1 / -1" }}>
             <Field label="Quản lý chịu trách nhiệm" required>
@@ -71,7 +71,7 @@ function FormChienDich({ ct, nhanSu, giamDoc, onDong, onXong }) {
       </div>
       <p className="ts4-nho" style={{ marginBottom: 0 }}>
         {giamDoc ? "Super admin lập thì chiến dịch chạy ngay." : "Lưu xong là bản nháp; bấm “Gửi phê duyệt” để super admin duyệt."}{" "}
-        Chỉ tiêu đếm học sinh mới (không tính học sinh đang học chuyển chương trình / học thêm), mỗi em một lần, thời điểm ghi danh trong kỳ.
+        Chỉ tiêu đếm học sinh mới (không tính học sinh đang học chuyển chương trình / học thêm), mỗi em một lần, tính khi đã ghi danh và thực thu học phí ≥ 50% lộ trình trong kỳ.
       </p>
     </Hop>
   );
@@ -220,7 +220,7 @@ function HopLyDo({ tieuDe, moTa, nhan, nutLuu, onGui, onDong, onXong, batBuoc = 
   );
 }
 
-const Kpi = ({ nhan, so, phu, thanh }) => (
+export const Kpi = ({ nhan, so, phu, thanh }) => (
   <div className="ts4-khung ts4-kpi">
     <div className="ts4-kpi__dau"><span>{nhan}</span></div>
     <div className="ts4-kpi__so ts4-so">{so}</div>
@@ -310,7 +310,7 @@ export default function TabChienDich({ lan, onMoHoSo }) {
           </section>
 
           <div className="ts4-kpis">
-            <Kpi nhan="Chỉ tiêu học sinh mới" so={`${ct.dat}/${ct.muc_tieu}`} thanh={phanTram(ct.dat, ct.muc_tieu)} phu={`${phanTram(ct.dat, ct.muc_tieu)}% · đã ghi danh trong kỳ`} />
+            <Kpi nhan="Chỉ tiêu học sinh mới" so={`${ct.dat}/${ct.muc_tieu}`} thanh={phanTram(ct.dat, ct.muc_tieu)} phu={`${phanTram(ct.dat, ct.muc_tieu)}% · đạt thực thu ≥ 50% trong kỳ`} />
             <Kpi nhan="Đã phân bổ / còn lại" so={`${ct.da_phan_bo} / ${Math.max(0, ct.muc_tieu - ct.da_phan_bo)}`} phu="Chỉ tiêu cá nhân" />
             <Kpi nhan="Hồ sơ trong chiến dịch" so={ct.moc?.ho_so ?? 0} phu={`${ct.moc?.moi ?? 0} học sinh mới · ${ct.moc?.dang_mo ?? 0} đang mở`} />
             <Kpi nhan="Đã demo / đã ghi danh" so={`${ct.moc?.da_demo ?? 0} / ${ct.moc?.ghi_danh ?? 0}`} phu="Mọi hồ sơ gắn chiến dịch" />
@@ -349,13 +349,13 @@ export default function TabChienDich({ lan, onMoHoSo }) {
 
               <section className="ts4-khung">
                 <div className="ts4-khung__dau">
-                  <div><h2>Đối soát kết quả</h2><p>Học sinh mới gắn chiến dịch, ghi danh trong kỳ — mỗi em tính một lần</p></div>
+                  <div><h2>Đối soát kết quả</h2><p>Học sinh mới gắn chiến dịch, đạt thực thu ≥ 50% trong kỳ — mỗi em tính một lần</p></div>
                   <span className="ts4-nhan">{ct.hoc_sinh_dat.length} học sinh</span>
                 </div>
                 {ct.hoc_sinh_dat.length ? (
                   <div className="ts4-bang-boc">
                     <table className="ts4-bang">
-                      <thead><tr><th>Học sinh</th><th>Sale chính lúc ghi danh</th><th>Ghi danh</th><th /></tr></thead>
+                      <thead><tr><th>Học sinh</th><th>Sale chính lúc ghi danh</th><th>Đạt 50%</th><th /></tr></thead>
                       <tbody>
                         {ct.hoc_sinh_dat.map((x) => (
                           <tr key={x.id} className="ts4-bam" onClick={() => onMoHoSo(x.id)}>
@@ -368,8 +368,7 @@ export default function TabChienDich({ lan, onMoHoSo }) {
                       </tbody>
                     </table>
                   </div>
-                ) : <div className="ts4-trong">Chưa có học sinh mới ghi danh trong kỳ.</div>}
-                <p className="ts4-ghi-chu" style={{ padding: "0 20px 16px" }}>Đợt 4 sẽ đổi mốc tính sang “thực thu hợp lệ ≥ 50% học phí”.</p>
+                ) : <div className="ts4-trong">Chưa có học sinh mới đạt mốc 50% trong kỳ.</div>}
               </section>
             </div>
 

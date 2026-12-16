@@ -28,6 +28,13 @@ export const taoChienDich = (d) => apiClient.post("/tuyen-sinh/chien-dich/", d).
 export const hanhDongChienDich = (id, hanhDong, d) => apiClient.post(`/tuyen-sinh/chien-dich/${id}/${hanhDong}/`, d).then(lay);
 export const hanhDongViecCD = (id, hanhDong, d) => apiClient.post(`/tuyen-sinh/viec-chien-dich/${id}/${hanhDong}/`, d).then(lay);
 
+/** V4.4 đợt 4 — ghi danh & Sale. layGhiDanh({tim_hs?}) -> {cho, da, dieu_chuyen, quyen} | {hoc_sinh};
+ *  hồ sơ: ghi-danh {tao_moi|hoc_sinh, classroom, so_buoi, hoc_phi_lo_trinh, hen_dong} | sua-ghi-danh | hen-dong | de-nghi-thu
+ *  | sale {ql_nguoi, ql_ty_le, gv_nguoi, gv_ty_le, ly_do} | gui-sale | duyet-sale {ket_luan, nhan_xet} */
+export const layGhiDanh = (params) => apiClient.get("/tuyen-sinh/ghi-danh/", { params }).then(lay);
+export const laySale = (params) => apiClient.get("/tuyen-sinh/sale/", { params }).then(lay);
+export const chuyenSaleVaoLuong = (d) => apiClient.post("/tuyen-sinh/sale/chuyen-luong/", d).then(lay);
+
 export const loiTuyenSinh = (e, macDinh) => {
   const d = e?.response?.data;
   if (d && typeof d === "object") {

@@ -5,6 +5,7 @@ import BanLamViec from "../components/tuyen-sinh/BanLamViec";
 import HoSoChiTiet from "../components/tuyen-sinh/HoSoChiTiet";
 import TabCongViec from "../components/tuyen-sinh/CongViec";
 import TabChienDich from "../components/tuyen-sinh/ChienDich";
+import { TabGhiDanh, TabKpiSale } from "../components/tuyen-sinh/GhiDanh";
 import { useAuth } from "../auth/AuthProvider";
 import { Ico, NhanDemoTS, NhanTT, gioVN, kyHieu, ngayVN, oNhap } from "../components/tuyen-sinh/dung-chung";
 import { layDanhMucTuyenSinh, layHoSoTuyenSinh, layLichDemo, loiTuyenSinh, taoHoSoTuyenSinh } from "../services/tuyenSinhService";
@@ -21,18 +22,14 @@ const TAB = [
   ["ho-so", "Hồ sơ", "nguoi"],
   ["cong-viec", "Công việc", "bang"],
   ["lich-demo", "Lịch demo", "lich"],
-  ["ghi-danh", "Ghi danh", "the", 4],
+  ["ghi-danh", "Ghi danh", "the"],
   ["cham-soc", "Chăm sóc", "chuong", 5],
-  ["sale", "KPI & Sale", "huy", 4],
+  ["sale", "KPI & Sale", "huy"],
   ["luu-tru", "Lưu trữ", "dong_ho"],
 ];
 const CHUA_MO = {
-  "ghi-danh": ["Ghi danh & học phí", "Ghi danh ngay từ hồ sơ, lập khoản học phí và theo dõi mốc thực thu.",
-    ["Danh sách chờ xác nhận ghi danh", "Học phí phải thu, đã thu, còn lại, hẹn đóng", "Điều chuyển học viên hiện hữu (không tính KPI tuyển mới)"]],
   "cham-soc": ["Chăm sóc học sinh mới", "Lịch nhiệm vụ D0, D+7, D+30 theo ngày học đầu thực tế, báo cáo phụ huynh và can thiệp.",
     ["Chuẩn bị buổi học đầu", "Báo cáo D+7, D+30 và duyệt", "Can thiệp / cuối kỳ"]],
-  sale: ["KPI & Sale", "Ghi nhận KPI khi đủ điều kiện: đã ghi danh + thực thu hợp lệ ≥ 50% lộ trình; tỷ lệ Sale nhập tay và duyệt.",
-    ["Đối soát theo hồ sơ", "Đề xuất / duyệt tỷ lệ Sale cho quản lý và giáo viên", "Chuyển sang bảng lương (không chi tiền tự động)"]],
 };
 const VAI = {
   qlcs: ["Quản lý cơ sở", "Quản lý cơ sở · Tuyển sinh", "Mục tiêu, hiệu suất chuyển đổi và công việc cần xử lý."],
@@ -243,6 +240,8 @@ export default function TuyenSinh() {
       ) : null}
 
       {tab === "muc-tieu" ? <TabChienDich lan={lan} onMoHoSo={moHoSo} /> : null}
+      {tab === "ghi-danh" ? <TabGhiDanh danhMuc={danhMuc} lan={lan} onMoHoSo={moHoSo} /> : null}
+      {tab === "sale" ? <TabKpiSale lan={lan} onMoHoSo={moHoSo} /> : null}
 
       {tab === "cong-viec" ? <TabCongViec danhMuc={danhMuc} toiId={user?.id} onMo={moHoSo} lan={lan} /> : null}
 

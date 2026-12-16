@@ -7,6 +7,7 @@ import {
 import { NhanDemo, NhanTT, NhanTrangThai, gioVN, kyHieu, ngayVN, o, oDau, oNhap } from "./dung-chung";
 import { BangViec, HopViec } from "./CongViec";
 import { DiemKyNang, HopCong, KhoiKiemDuyet } from "./KiemDuyet";
+import { HopXacNhanGhiDanh, KhoiGhiDanh } from "./GhiDanh";
 
 /**
  * Hồ sơ & điều phối (tab 03, giai đoạn 1): thông tin học sinh, trạng thái + bước tiếp, đội ngũ phụ trách, kết quả
@@ -53,6 +54,7 @@ const TRONG = { fontSize: 13, color: "#5B616B" };export default function HoSoChi
   const [f, setF] = useState({});
   const [lop, setLop] = useState([]);
   const [cong, setCong] = useState(null);         // cổng kiểm duyệt đang mở
+  const [moGhiDanh, setMoGhiDanh] = useState(false);   // V4.4 đợt 4: xác nhận ghi danh (học sinh + lớp + học phí lộ trình)
 
   const tai = useCallback(() => {
     if (!id) return;
@@ -359,6 +361,9 @@ const TRONG = { fontSize: 13, color: "#5B616B" };export default function HoSoChi
           ) : null}
         </Card>
       
+        {h.ghi_danh ? <KhoiGhiDanh h={h} nhanSu={nhanSu} keToan={danhMuc?.ke_toan || []}
+                                   onXong={(moi) => { if (moi?.id === h.id) setH(moi); else tai(); onDoi?.(); }} /> : null}
+
         <Card title="Đội ngũ phụ trách" action={suaDuoc && h.trang_thai !== "da_ghi_danh" ? (
           <Button size="sm" onClick={() => moHop("lien-quan")}>+ Thêm người liên quan</Button>) : null}>
           <div style={{ display: "flex", alignItems: "center", gap: 10, padding: "4px 0 10px", borderBottom: "1px solid #f0e8dc" }}>
@@ -487,6 +492,8 @@ const TRONG = { fontSize: 13, color: "#5B616B" };export default function HoSoChi
   );
   const hopCon = (
     <>
+      {moGhiDanh && h ? <HopXacNhanGhiDanh h={h} lop={lop} onDong={() => setMoGhiDanh(false)}
+                                           onXong={(moi) => { setH(moi); setMoGhiDanh(false); onDoi?.(); }} /> : null}
       {cong && h ? <HopCong key={`${cong.cong}-${cong.phien_ban}`} h={h} g={cong} onDong={() => setCong(null)}
                            onXong={(moi) => { setH(moi); setCong(null); onDoi?.(); }} /> : null}
       {hopViec ? <HopViec kieu={hopViec.kieu} viec={hopViec.viec} nhanSu={nhanSu} onDong={() => setHopViec(null)}
@@ -565,8 +572,9 @@ const TRONG = { fontSize: 13, color: "#5B616B" };export default function HoSoChi
                       return (
                         <button key={b.ma} type="button" title={choG5 ? "Cần duyệt G5 · Điều kiện ghi danh trước" : undefined}
                                 className={`ts4-btn ts4-btn--nho${b.ma === "da_ghi_danh" && !choG5 ? " ts4-btn--chinh" : ""}`}
-                                onClick={() => (choG5 ? setCong(g5) : moHop("trang-thai", { trang_thai: b.ma, ten: b.ten }))}>
-                          {nutBuoc(b)}{choG5 ? " (cần G5)" : ""}</button>
+                                onClick={() => (choG5 ? setCong(g5) : b.ma === "da_ghi_danh" ? setMoGhiDanh(true)
+                                  : moHop("trang-thai", { trang_thai: b.ma, ten: b.ten }))}>
+                          {b.ma === "da_ghi_danh" && !choG5 ? "Xác nhận ghi danh" : nutBuoc(b)}{choG5 ? " (cần G5)" : ""}</button>
                       );
                     }) : null}
                   </div>
@@ -596,8 +604,8 @@ const TRONG = { fontSize: 13, color: "#5B616B" };export default function HoSoChi
               <div style={{ display: "flex", gap: 8, flexWrap: "wrap", marginLeft: "auto" }}>
                 {h.buoc_tiep.map((b) => (
                   <Button key={b.ma} size="sm" variant={b.ma === "luu_tru" ? "danger" : b.ma === "da_ghi_danh" ? "primary" : "ghost"}
-                          onClick={() => moHop("trang-thai", { trang_thai: b.ma, ten: b.ten })}>
-                    {b.ma === "moi" ? "Mở lại hồ sơ" : `→ ${b.ten}`}
+                          onClick={() => (b.ma === "da_ghi_danh" ? setMoGhiDanh(true) : moHop("trang-thai", { trang_thai: b.ma, ten: b.ten }))}>
+                    {b.ma === "moi" ? "Mở lại hồ sơ" : b.ma === "da_ghi_danh" ? "Xác nhận ghi danh" : `→ ${b.ten}`}
                   </Button>
                 ))}
               </div>
