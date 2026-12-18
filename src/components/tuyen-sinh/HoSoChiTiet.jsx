@@ -8,6 +8,7 @@ import { NhanDemo, NhanTT, NhanTrangThai, gioVN, kyHieu, ngayVN, o, oDau, oNhap 
 import { BangViec, HopViec } from "./CongViec";
 import { DiemKyNang, HopCong, KhoiKiemDuyet } from "./KiemDuyet";
 import { HopXacNhanGhiDanh, KhoiGhiDanh } from "./GhiDanh";
+import { KhoiChamSoc } from "./ChamSoc";
 
 /**
  * Hồ sơ & điều phối (tab 03, giai đoạn 1): thông tin học sinh, trạng thái + bước tiếp, đội ngũ phụ trách, kết quả
@@ -28,7 +29,7 @@ const TRUONG = [["ho_ten", "Họ tên học sinh"], ["khoi_lop", "Lớp đang h�
 /**
  * Sáu bước theo giao diện V4.4, gắn với cổng kiểm duyệt (đợt 2): Tiếp nhận = G0, Đầu vào = G1, Học demo = G2 + G3,
  * Tư vấn = G4, Ghi danh = G5 + đã ghi danh. Bước xong khi mọi cổng của nó đã duyệt; có cổng bị trả lại / cần duyệt lại thì
- * đỏ; đang chờ duyệt thì vàng. "Chăm sóc" (G6–G9) mở ở đợt 5.
+ * đỏ; đang chờ duyệt thì vàng. "Chăm sóc" (đợt 5): xong khi G8 đã duyệt và đã ghi gửi phụ huynh D+30.
  */
 const BUOC = [["Tiếp nhận", ["G0"]], ["Đầu vào", ["G1"]], ["Học demo", ["G2", "G3"]], ["Tư vấn", ["G4"]], ["Ghi danh", ["G5"]]];
 function buocHoSo(h) {
@@ -42,7 +43,12 @@ function buocHoSo(h) {
     if (!daChon) { daChon = true; return { ten, tt: loi ? "loi" : cho ? "cho" : "dang" }; }
     return { ten, tt: loi ? "loi" : cho ? "cho" : "" };
   });
-  return [...kq, { ten: "Chăm sóc", tt: "sau" }];
+  const cs = h.cham_soc;
+  if (!cs) return [...kq, { ten: "Chăm sóc", tt: "" }];
+  const ttCs = Object.fromEntries(cs.cong.map((g) => [g.cong, g.trang_thai]));
+  const loiCs = Object.values(ttCs).some((t) => ["tra_lai", "can_duyet_lai"].includes(t));
+  const choCs = Object.values(ttCs).includes("cho_duyet");
+  return [...kq, { ten: "Chăm sóc", tt: cs.xong ? "xong" : loiCs ? "loi" : choCs ? "cho" : "dang" }];
 }
 
 const TRONG = { fontSize: 13, color: "#5B616B" };export default function HoSoChiTiet({ id, danhMuc, toiId, onDong, onDoi, khung = false }) {
@@ -391,6 +397,8 @@ const TRONG = { fontSize: 13, color: "#5B616B" };export default function HoSoChi
         </Card>
       </div>
       
+      {h.cham_soc ? <KhoiChamSoc h={h} onMoCong={setCong} onXong={(moi) => { if (moi?.id === h.id) setH(moi); else tai(); onDoi?.(); }} /> : null}
+
       <Card title="Kiểm duyệt G0–G5">
         <KhoiKiemDuyet h={h} onMo={setCong} />
       </Card>

@@ -34,6 +34,8 @@ export const hanhDongViecCD = (id, hanhDong, d) => apiClient.post(`/tuyen-sinh/v
 export const layGhiDanh = (params) => apiClient.get("/tuyen-sinh/ghi-danh/", { params }).then(lay);
 export const laySale = (params) => apiClient.get("/tuyen-sinh/sale/", { params }).then(lay);
 export const chuyenSaleVaoLuong = (d) => apiClient.post("/tuyen-sinh/sale/chuyen-luong/", d).then(lay);
+/** V4.4 đợt 5 — chăm sóc học sinh mới. layChamSoc({loc?}) -> {ds, dem, tong}. */
+export const layChamSoc = (params) => apiClient.get("/tuyen-sinh/cham-soc/", { params }).then(lay);
 
 export const loiTuyenSinh = (e, macDinh) => {
   const d = e?.response?.data;

@@ -6,6 +6,7 @@ import HoSoChiTiet from "../components/tuyen-sinh/HoSoChiTiet";
 import TabCongViec from "../components/tuyen-sinh/CongViec";
 import TabChienDich from "../components/tuyen-sinh/ChienDich";
 import { TabGhiDanh, TabKpiSale } from "../components/tuyen-sinh/GhiDanh";
+import { TabChamSoc } from "../components/tuyen-sinh/ChamSoc";
 import { useAuth } from "../auth/AuthProvider";
 import { Ico, NhanDemoTS, NhanTT, gioVN, kyHieu, ngayVN, oNhap } from "../components/tuyen-sinh/dung-chung";
 import { layDanhMucTuyenSinh, layHoSoTuyenSinh, layLichDemo, loiTuyenSinh, taoHoSoTuyenSinh } from "../services/tuyenSinhService";
@@ -23,14 +24,11 @@ const TAB = [
   ["cong-viec", "Công việc", "bang"],
   ["lich-demo", "Lịch demo", "lich"],
   ["ghi-danh", "Ghi danh", "the"],
-  ["cham-soc", "Chăm sóc", "chuong", 5],
+  ["cham-soc", "Chăm sóc", "chuong"],
   ["sale", "KPI & Sale", "huy"],
   ["luu-tru", "Lưu trữ", "dong_ho"],
 ];
-const CHUA_MO = {
-  "cham-soc": ["Chăm sóc học sinh mới", "Lịch nhiệm vụ D0, D+7, D+30 theo ngày học đầu thực tế, báo cáo phụ huynh và can thiệp.",
-    ["Chuẩn bị buổi học đầu", "Báo cáo D+7, D+30 và duyệt", "Can thiệp / cuối kỳ"]],
-};
+const CHUA_MO = {};    // tab còn khoá theo đợt: [tiêu đề, mô tả, các mục] — đợt 5 (18/12/2026) đã mở hết
 const VAI = {
   qlcs: ["Quản lý cơ sở", "Quản lý cơ sở · Tuyển sinh", "Mục tiêu, hiệu suất chuyển đổi và công việc cần xử lý."],
   qldt: ["Quản lý đào tạo", "Tuyển sinh · Quản lý đào tạo", "Đầu vào, học demo và nhiệm vụ học thuật."],
@@ -242,6 +240,7 @@ export default function TuyenSinh() {
       {tab === "muc-tieu" ? <TabChienDich lan={lan} onMoHoSo={moHoSo} /> : null}
       {tab === "ghi-danh" ? <TabGhiDanh danhMuc={danhMuc} lan={lan} onMoHoSo={moHoSo} /> : null}
       {tab === "sale" ? <TabKpiSale lan={lan} onMoHoSo={moHoSo} /> : null}
+      {tab === "cham-soc" ? <TabChamSoc lan={lan} onMoHoSo={moHoSo} /> : null}
 
       {tab === "cong-viec" ? <TabCongViec danhMuc={danhMuc} toiId={user?.id} onMo={moHoSo} lan={lan} /> : null}
 

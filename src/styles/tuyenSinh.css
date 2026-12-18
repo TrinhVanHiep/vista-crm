@@ -190,6 +190,9 @@
 .ts4 .ts4-buoc__o--loi{color:var(--ts-do)}
 .ts4 .ts4-buoc__o--loi .ts4-buoc__so{background:var(--ts-do-nen);border-color:var(--ts-do);color:var(--ts-do)}
 .ts4 .ts4-cong-ds{display:grid;gap:6px}
+/* V4.4 đợt 5 — tóm tắt chăm sóc trong hồ sơ */
+.ts4 .ts4-cs-tom{display:flex;flex-wrap:wrap;gap:6px 18px;align-items:center;font-size:13.5px;margin:0 0 10px;color:#5B616B}
+.ts4 .ts4-cs-tom b{color:#1F2933}
 .ts4 .ts4-cong{display:grid;grid-template-columns:38px minmax(0,1fr) auto auto;gap:10px;align-items:center;width:100%;
   padding:9px 10px;border:1px solid var(--ts-vien);border-radius:10px;background:#fff;text-align:left;cursor:pointer;font:inherit;color:inherit}
 .ts4 .ts4-cong:hover{border-color:var(--ts-cam)}

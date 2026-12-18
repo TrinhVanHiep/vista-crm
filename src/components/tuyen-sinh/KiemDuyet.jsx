@@ -9,7 +9,8 @@ import { Nhan, gioVN, ngayVN, oNhap } from "./dung-chung";
  */
 
 const TONE = { chua_du: "", cho_duyet: "vang", da_duyet: "xanh", tra_lai: "do", can_duyet_lai: "do", da_huy: "" };
-export const NhanCong = ({ g }) => <Nhan tone={TONE[g.trang_thai]}>{g.trang_thai_ten}</Nhan>;
+export const NhanCong = ({ g }) => (
+  <Nhan tone={TONE[g.trang_thai]}>{g.cham && g.trang_thai === "chua_du" ? (g.bat_buoc ? "Chưa nộp" : "Chưa mở") : g.trang_thai_ten}</Nhan>);
 const KQ = { dat: "Đạt", chua_dat: "Chưa đạt", na: "N/A" };
 
 /** Buổi demo đang xét — giống kiem_duyet.demo_hien_hanh (gần nhất, chưa huỷ / không vắng). */
@@ -38,6 +39,31 @@ export function DiemKyNang({ cd, danhMuc }) {
         );
       })}
     </div>
+  );
+}
+
+/** V4.4 đợt 5: chuyên cần tự lấy từ điểm danh tay (LMS N/A tới khi LMS lên production). */
+export const ChuyenCan = ({ cc }) => (cc ? `${cc.co_mat}/${cc.tong} buổi có mặt (${ngayVN(cc.tu)} – ${ngayVN(cc.den)}) · LMS: ${cc.lms}`
+  : "—");
+
+/** Minh chứng của cổng chăm sóc G6–G9 = báo cáo GV đã nộp. */
+function MinhChungCham({ h, g }) {
+  const bc = g.bao_cao || {};
+  const cs = h.cham_soc || {};
+  return (
+    <>
+      <Dong nhan="Lớp / GV phụ trách">{[h.ghi_danh?.lop_ten, cs.gv_lop].filter(Boolean).join(" · ")}</Dong>
+      <Dong nhan="Ngày học đầu">{cs.ngay_hoc_dau ? ngayVN(cs.ngay_hoc_dau) : `Chưa xác nhận${cs.ngay_du_kien ? ` (dự kiến ${ngayVN(cs.ngay_du_kien)})` : ""}`}</Dong>
+      {g.cong !== "G6" ? <Dong nhan="Chuyên cần">{ChuyenCan({ cc: bc.chuyen_can || g.chuyen_can })}</Dong> : null}
+      {bc.boi ? (
+        <>
+          <Dong nhan={g.nhan_minh_chung}>{bc.minh_chung}</Dong>
+          <Dong nhan="Kết quả">{bc.ket_qua_ten}</Dong>
+          <Dong nhan="Kế hoạch hỗ trợ">{bc.ho_tro}</Dong>
+          <Dong nhan="Người nộp">{`${bc.boi_ten} · ${gioVN(bc.luc)}`}</Dong>
+        </>
+      ) : <p className="ts4-nho">Chưa nộp báo cáo.</p>}
+    </>
   );
 }
 
@@ -108,7 +134,9 @@ const ngayMai = () => {
 /** Hộp thoại một cổng: xem minh chứng + kết quả, gửi duyệt, hoặc kiểm duyệt theo từng tiêu chí. */
 export function HopCong({ h, g, onDong, onXong }) {
   const [tc, setTc] = useState(g.tieu_chi.map(() => ""));
-  const [f, setF] = useState({ ket_luan: "da_duyet", nhan_xet: "", han: ngayMai(), ghi_chu: "" });
+  const bc = g.bao_cao || {};
+  const [f, setF] = useState({ ket_luan: "da_duyet", nhan_xet: "", han: ngayMai(), ghi_chu: "",
+    minh_chung: bc.minh_chung || "", ket_qua: bc.ket_qua || "", ho_tro: bc.ho_tro || "" });
   const [loi, setLoi] = useState("");
   const [dang, setDang] = useState(false);
   const duyet = g.co_the_duyet;
@@ -130,7 +158,9 @@ export function HopCong({ h, g, onDong, onXong }) {
     <>
       <Button onClick={onDong} disabled={dang}>{duyet || nop ? "Huỷ" : "Đóng"}</Button>
       {duyet ? <Button variant="primary" loading={dang} onClick={luuDuyet}>Lưu quyết định</Button> : null}
-      {!duyet && nop ? <Button variant="primary" loading={dang} onClick={() => gui("nop", { cong: g.cong, ghi_chu: f.ghi_chu })}>
+      {!duyet && nop ? <Button variant="primary" loading={dang} onClick={() => (g.cham
+        ? gui("bao-cao-cham", { cong: g.cong, minh_chung: f.minh_chung, ket_qua: f.ket_qua, ho_tro: f.ho_tro, ghi_chu: f.ghi_chu })
+        : gui("nop", { cong: g.cong, ghi_chu: f.ghi_chu }))}>
         Gửi duyệt{g.nguoi_duyet_du_kien.length ? ` tới ${g.nguoi_duyet_du_kien[0]}` : ""}</Button> : null}
     </>
   );
@@ -141,7 +171,7 @@ export function HopCong({ h, g, onDong, onXong }) {
       <div className="ts4-kd">
         <section className="ts4-kd__mc">
           <div className="ts4-eyebrow">Minh chứng nguồn</div>
-          <MinhChung h={h} k={g.cong} />
+          {g.cham ? <MinhChungCham h={h} g={g} /> : <MinhChung h={h} k={g.cong} />}
           <div className="ts4-kd__meta">
             <span>Trạng thái: <NhanCong g={g} /></span>
             <span>Phiên bản: <b>{g.phien_ban || "—"}</b></span>
@@ -186,6 +216,24 @@ export function HopCong({ h, g, onDong, onXong }) {
                 </Field>
               ) : null}
             </div>
+          ) : nop && g.cham ? (
+            <div style={{ display: "grid", gap: 10, marginTop: 10 }}>
+              <div className="ts4-eyebrow">Nộp báo cáo · gửi QLĐT duyệt</div>
+              {g.cong !== "G6" ? <p className="ts4-nho">Chuyên cần (tự lấy từ điểm danh tay): {ChuyenCan({ cc: g.chuyen_can })}</p> : null}
+              <Field label={g.nhan_minh_chung} required>
+                <textarea style={{ ...oNhap, minHeight: 80 }} value={f.minh_chung} onChange={(e) => setF({ ...f, minh_chung: e.target.value })} />
+              </Field>
+              <Field label="Kết quả / tình trạng" required>
+                <select style={oNhap} value={f.ket_qua} onChange={(e) => setF({ ...f, ket_qua: e.target.value })}>
+                  <option value="">Chọn</option>
+                  {g.ket_qua_chon.map((x) => <option key={x.ma} value={x.ma}>{x.ten}</option>)}
+                </select>
+              </Field>
+              <Field label="Kế hoạch hỗ trợ / hành động tiếp theo" required>
+                <textarea style={{ ...oNhap, minHeight: 64 }} value={f.ho_tro} onChange={(e) => setF({ ...f, ho_tro: e.target.value })} />
+              </Field>
+              {g.cong === "G9" ? <p className="ts4-nho">Chỉ là đề xuất — không tự đổi lớp hay xoá lịch sử ghi danh. Đổi lớp làm ở Học sinh – Lớp học.</p> : null}
+            </div>
           ) : nop ? (
             <div style={{ marginTop: 10 }}>
               <Field label="Ghi chú khi gửi (không bắt buộc)">
@@ -211,12 +259,12 @@ export function HopCong({ h, g, onDong, onXong }) {
   );
 }
 
-/** Khối “Kiểm duyệt” trong chi tiết hồ sơ: 6 dòng G0–G5. */
-export function KhoiKiemDuyet({ h, onMo }) {
+/** Khối “Kiểm duyệt” trong chi tiết hồ sơ: 6 dòng G0–G5 (hoặc `ds` = các cổng chăm sóc G6–G9). */
+export function KhoiKiemDuyet({ h, onMo, ds }) {
   return (
     <div className="ts4-cong-ds">
-      {h.kiem_duyet.map((g) => {
-        const nut = g.co_the_duyet ? "Kiểm duyệt" : g.co_the_nop ? "Gửi duyệt" : "Xem";
+      {(ds || h.kiem_duyet).map((g) => {
+        const nut = g.co_the_duyet ? "Kiểm duyệt" : g.co_the_nop ? (g.cham ? "Nộp báo cáo" : "Gửi duyệt") : "Xem";
         return (
           <button key={g.cong} type="button" className={`ts4-cong ts4-cong--${g.trang_thai}`} onClick={() => onMo(g)}>
             <span className="ts4-cong__ma">{g.cong}</span>
@@ -226,7 +274,9 @@ export function KhoiKiemDuyet({ h, onMo }) {
                 {g.trang_thai === "cho_duyet" ? `${g.nguoi_nop || "—"} gửi · chờ ${g.nguoi_duyet_du_kien[0] || "người duyệt"}`
                   : g.trang_thai === "da_duyet" ? `${g.nguoi_duyet} duyệt${g.duyet_luc ? ` · ${gioVN(g.duyet_luc)}` : ""}`
                   : g.trang_thai === "tra_lai" ? `Trả lại: ${g.nhan_xet}`
-                  : g.thieu[0] || (g.trang_thai === "chua_du" ? "Đủ điều kiện gửi duyệt" : g.nhan_xet)}
+                  : g.thieu[0] || (g.trang_thai !== "chua_du" ? g.nhan_xet
+                    : g.cham ? (g.bat_buoc ? `Chưa nộp báo cáo${g.han ? ` · hạn ${gioVN(g.han)}` : ""}` : "Không bắt buộc — mở khi cần can thiệp / cuối kỳ")
+                    : "Đủ điều kiện gửi duyệt")}
               </small>
             </span>
             <NhanCong g={g} />
